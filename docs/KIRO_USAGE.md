@@ -1,5 +1,40 @@
 # How Panelmancer used Kiro
 
+## Three review workflows · December 2, 2026
+
+Amazon Ergo only, in the existing Kiro session, on `feat/twee3-roundtrip-export`. The starting point was verified before editing: branch `feat/twee3-roundtrip-export`, HEAD `c836b1e8769eb60161f8edef1d05be3a3d1e420d` (clean tree). Earlier commits are preserved.
+
+### 1. Restoration Proof
+- `panelmancer/model.js` now stores a compact `compatibility.sourceGraph` snapshot at import: passage names, 16-hex text fingerprints and exact link targets/missing flags. It is bounded by the existing 500-panel/16-link limits and survives JSON backup validation.
+- `panelmancer/proof.js` compares that snapshot with the current restored project and a fresh `exportTwee3` → `importTwee3` round-trip. It reports preserved/edited/unresolved/added/missing passages, exact source/restored/re-imported edges, repair provenance, round-trip changes and source attribution (format, provenance, SHA-256, source notes). It never mutates the source or project.
+- The editor's **Restoration proof** dialog is accessible (native dialog, focusable close, text status badges, filter, keyboard-operable details) and responsive (three-column desktop diff, single-column mobile). Empty and re-import-failure states are explicit. The permitted *Dead Soul* fixture is unchanged; its credit and license appear in the attribution.
+
+### 2. Editorial boolean behavior
+- `model.js` validates bounded rules: 32 per project, 4 per panel, one flag matching `[A-Za-z_][A-Za-z0-9_]{0,23}`, two paths with text up to 2,000 characters and an optional existing destination. Invalid flags, duplicate ids, unknown panels and over-limit text/rules throw; the existing project is untouched.
+- The panel editor previews both paths and a flag toggle. `standalone.js` exports a declarative runtime with the same two-path UI, `textContent` rendering and plain conditionals. It contains no `eval`, `Function` constructor, imported scripts or original macro execution. Rules are marked editorial and are disclosed as non-executable in Twee notes. Deleting a panel removes its rules and clears branch targets to that panel.
+
+### 3. Portable archive
+- `panelmancer/archive.js` builds a USTAR package using the existing BagIt 1.0 layout (RFC 8493): `bagit.txt`, `bag-info.txt`, SHA-256 payload/tag manifests and Payload-Oxum. Payload adds the inert original source only after a permission confirmation, the offline reader, editable project, Twee source, credits, PROV-O/PREMIS-inspired provenance and a Panelmancer SHA-256 integrity report.
+- Import is bounded (50 MB archive, 5 MB original source) and atomic. It checks safe relative paths, duplicates, USTAR structure, BagIt manifests, required files, integrity-report file list, every payload size/checksum and the editable project before returning data. The app assigns state only after full validation. A deliberately corrupted archive leaves the current project unchanged.
+- No ZIP library or new runtime dependency was added. The archive is BagIt-style, not BagIt-certified; provenance is PREMIS-inspired, not full PREMIS conformance; checksums are not a digital signature.
+
+### Verification and browser acceptance
+- `npm test`: **150/150** (130 previous + 20 new: 6 proof, 5 behavior, 5 archive, 4 wiring/docs).
+- `npm run build`: passes. `node --check` on changed modules and the browser script: passes.
+- Local HTTP smoke: `/panelmancer/`, `proof.js`, `archive.js`, `standalone.js` return 200; proof, behavior and archive controls are present.
+- New Node regressions cover Dead Soul 17/20 proof, edit/repair/round-trip-change detection, source-snapshot immutability and JSON round-trip, rule bounds and inert offline runtime (including syntax-checking the inline runtime and asserting no eval/Function), archive round-trip, original-source omission, corruption, traversal paths, oversize imports and missing required files.
+- `tests/panelmancer-workflows.browser.cjs` plus `tests/BROWSER_ACCEPTANCE.md` provide the real local Chromium path: import Dead Soul, inspect proof and repair, author/test both flags in exported `file://` HTML, export/reopen in a fresh context, and reject a corrupted archive atomically. **It was not executed in this sandbox because Playwright and Chromium are not installed and the Kiro remote browser cannot reach the sandbox. The script is syntax-checked and documented for Codex to run against the exact commit; no cloud browser retry or emulated browser result is claimed.**
+
+### References and licenses
+- RFC 8493: https://www.rfc-editor.org/info/rfc8493/ — bag layout, Payload-Oxum and manifests. Direct fetch returned HTTP 403; the RFC Editor abstract and manifest model were checked through indexed primary text.
+- PREMIS: https://www.loc.gov/standards/premis/ — Object/Event/Rights vocabulary only. Direct fetch returned HTTP 403; the PREMIS 3.0 Data Dictionary entity model was checked through indexed primary text. No conformance claim.
+- Twee 3 specification and Twine 1 HTML output documentation (IFTF) informed the existing parser/serializer boundaries. Extwee 2.4.3 remains MIT-licensed with its notice retained. No specification text or Twine runtime was copied.
+
+### Commit and credit estimate
+- Code/tests/docs commit: `b16c206` on `feat/twee3-roundtrip-export`. This KIRO_USAGE entry is committed separately on the same branch; the final report gives both SHAs.
+- No push, publish, deploy, submit, purchase, external model or remote browser retry.
+- Honest estimate: this was a large three-workflow session. I estimate roughly **40–70 Kiro bonus credits**. The account meter is not observable here and lags, so this is an estimate, not actual burn. Previously verified category use was 23.29; even the top of this estimate keeps total use below the 250 ceiling.
+
 ## Twee export fidelity refinement · December 2, 2026
 
 One evidence-based judge-focused refinement loop on the verified `feat/twee3-roundtrip-export` branch. Kiro Web with Amazon Ergo inspected the category spec, the new exporter, its tests and the committed diff, then reproduced one real export-fidelity defect before changing code.
