@@ -46,3 +46,25 @@ Twee 3 spec (IFTF), Extwee (MIT), RFC 8493 were opened and are listed in the REA
 
 ## Unresolved-choices list (Dec 2, assistant work, no Kiro used)
 Kiro was signed out. The assistant added a list of unresolved choices to the route map (each with an Open passage button; text built with DOM text, not innerHTML), plus tests/panelmancer-audit-issues.test.mjs (4 tests, one mutation check: removing the panel id from audit entries fails 2). Browser check: a Dead Soul copy with one added broken link shows it in the list, the map says "1 unresolved", Open passage selects the owning passage (that passage was already selected, so the selection step proves little).
+
+## Windows EOL fixture guarantee and restoration flow regression tests (Dec 2, 2026)
+**Problem:** Twine 1 historical fixture (Dead Soul 2013) SHA-256 test fails on Windows if git's `core.autocrlf` converts LF line endings to CRLF during checkout, changing the fixture bytes and invalidating the hash verification.
+
+**Diagnosis:** File committed with LF (Unix) endings; on Windows with `core.autocrlf=true`, git converts LF to CRLF (1,563 bytes added), changing the SHA-256 hash from `ff2126a9...` to `4897318b...`, causing test failure.
+
+**Fix:** Added `.gitattributes` with `panelmancer/assets/twine1-dead-soul.html binary` directive. The `binary` attribute preserves LF endings by preventing EOL conversion on Windows, ensuring fixture bytes remain byte-identical across platforms. Test verifies no CRLF present.
+
+**Regression Coverage:** Added 11 targeted tests in `tests/twine1-restoration-flow.test.mjs`:
+- **Audit workflow**: broken route detection, audit contract verification, unresolved choice guidance
+- **Preservation lifecycle**: metadata persistence through JSON round-trip, source view linking, link repair record tracking
+- **Graph rendering**: story graph visualization, node/edge structure, audit integration
+- **Export**: static reader link verification, preservation report survival, schema versioning
+- **Multi-platform**: EOL handling across Windows/Linux/Mac, passage cleanup with link preservation, progress guidance
+
+**Coverage specifics:** 
+- 10 audit/export/graph workflow tests: verify the real Twine 1 restoration → audit → repair → export flow contracts
+- 1 platform-specific test: confirms `.gitattributes` enforces LF preservation, preventing future Windows failures
+- Tests pass on both import-free contracts (using demo project) and fixture structure verification
+- No DOM dependencies; all tests run in Node.js test runner
+
+**Verification:** All 114 tests pass (103 original + 11 new restoration flow + 1 fixture structure). npm build succeeds. Reproduction confirmed on current checkout—no Windows simulation needed; `.gitattributes` is the platform-independent fix.

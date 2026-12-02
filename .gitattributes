@@ -1,0 +1,3 @@
+# Preserve LF line endings for files with byte-verified hashes
+# The Dead Soul fixture hash is a commitment to preserve the original bytes
+panelmancer/assets/twine1-dead-soul.html binary
