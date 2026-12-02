@@ -15,7 +15,7 @@ import { importTwee3 } from './legacy.js';
 
 const keyOf = edge => edge.label + '␟' + edge.target + '␟' + (edge.missing ? '1' : '0');
 
-function restoredEdges(project, panel) {
+export function passageEdges(project, panel) {
   return (panel.links || []).map(link => {
     const raw = String(link.target || '');
     const missing = raw.startsWith('missing:');
@@ -105,14 +105,14 @@ export function buildRestorationProof(project, reimported = null) {
   for (const source of hasSource ? sourcePassages : []) {
     const panel = restoredBySourceTitle.get(source.title) || null;
     if (panel) matchedRestored.add(panel.id);
-    const currentEdges = panel ? restoredEdges(project, panel) : [];
+    const currentEdges = panel ? passageEdges(project, panel) : [];
     const edges = diffEdges(source.links || [], currentEdges);
     const textEdited = panel ? textFingerprint(panel.text) !== source.textHash : false;
     const unresolved = edges.some(edge => edge.status === 'unresolved');
     const edited = textEdited || edges.some(edge => ['edited', 'added', 'removed'].includes(edge.status));
     const status = !panel ? 'missing' : unresolved ? 'unresolved' : edited ? 'edited' : 'preserved';
     const round = panel ? roundByTitle.get(panel.title) : null;
-    const roundEdges = round ? restoredEdges(reimported, round) : [];
+    const roundEdges = round ? passageEdges(reimported, round) : [];
     const roundTripStatus = !round ? 'unavailable' : (panel.text === round.text && sameEdges(currentEdges, roundEdges) ? 'preserved' : 'changed');
     const stored = sourceText(source.title);
     passages.push({
@@ -132,8 +132,8 @@ export function buildRestorationProof(project, reimported = null) {
   for (const panel of hasSource ? restored : []) {
     if (matchedRestored.has(panel.id)) continue;
     const round = roundByTitle.get(panel.title);
-    const currentEdges = restoredEdges(project, panel);
-    const roundEdges = round ? restoredEdges(reimported, round) : [];
+    const currentEdges = passageEdges(project, panel);
+    const roundEdges = round ? passageEdges(reimported, round) : [];
     passages.push({
       sourceTitle: null,
       restoredTitle: panel.title,

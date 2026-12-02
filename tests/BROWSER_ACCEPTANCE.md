@@ -47,3 +47,27 @@ The script exits 0 only after all three workflows pass:
 
 No network beyond the local base URL is used. The script does not start a
 server, deploy, publish, or submit anything.
+## Route Rehearsal acceptance
+
+The same setup runs the focused Route Rehearsal path:
+
+```sh
+PANELMANCER_BASE_URL=http://127.0.0.1:8080 node tests/panelmancer-route-rehearsal.browser.cjs
+```
+
+It verifies:
+
+1. *Dead Soul* starts at `Start`, follows the recorded `Dead Souls` choice,
+   and shows source, edited and Twee round-trip hops as `preserved` with no
+   first-divergence card. Step-back and reset work from the keyboard, and the
+   downloaded JSON records the story and preserved hop.
+2. *The Lighthouse Ledger* practice starts at `Ledger`, follows `Follow the
+   missing page`, and shows the route going dark at `missing: Margin`. After
+   the real editor repair to **Harbor**, the same rehearsal shows an `edited`
+   hop, the original source hop still reads `missing: Margin`, the edited and
+   round-trip hops read `Harbor`, and the first-divergence card names the
+   exact choice. The downloaded JSON records `reason: "repaired"` and all
+   three targets.
+
+The rehearsal is a static comparison, not emulation: it never executes
+imported macros/HTML and never repairs a route automatically.

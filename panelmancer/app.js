@@ -7,6 +7,7 @@ import {importTwine1,inspectTwine1,importTwee3,importTwine2HTML} from './legacy.
 
 import {exportTwee3} from './twee.js';
 import {buildRestorationProof,reimportProject} from './proof.js';
+import {createRouteRehearsal,rehearsalChoices,stepRouteRehearsal,stepBackRouteRehearsal,resetRouteRehearsal,rehearsalReport} from './rehearsal.js';
 import {createPortableArchive,readPortableArchive,MAX_ARCHIVE_BYTES} from './archive.js';
 import {registerCues,playCue,installAudioToggle} from '../shared/audio-cues.js';
 registerCues({flip:'assets/audio/flip.ogg',jump:'assets/audio/jump.ogg',open:'assets/audio/open.ogg',close:'assets/audio/close.ogg',export:'assets/audio/export.ogg'});
@@ -422,16 +423,114 @@ function renderProof(body,proof,reimportError){
   select.addEventListener('change',renderList);
   renderList();
 }
+function rehearsalSide(title,data){
+  const section=document.createElement('section');
+  const heading=document.createElement('h5');heading.textContent=title;section.append(heading);
+  const text=document.createElement('p');
+  if(!data.present){text.textContent=data.removed?'Choice removed at this index.':'Passage missing at this index.';}
+  else{text.textContent=data.label+' → '+(data.missing?'missing: ':'')+data.target;}
+  section.append(text);
+  if(data.passage){const small=document.createElement('small');small.textContent='Passage: '+data.passage;section.append(small);}
+  if(data.repairedFrom){const small=document.createElement('small');small.textContent='Repaired from missing "'+data.repairedFrom+'"';section.append(small);}
+  return section;
+}
+function rehearsalHopCard(hop){
+  const card=document.createElement('section');card.className='rehearsal-hop';
+  const heading=document.createElement('h4');heading.textContent='Hop '+(hop.index+1)+' · '+hop.choiceLabel;card.append(heading);
+  const badge=document.createElement('span');badge.className='proof-status '+hop.status;badge.textContent=hop.status;card.append(badge);
+  const grid=document.createElement('div');grid.className='rehearsal-grid';
+  grid.append(rehearsalSide('Source',hop.source),rehearsalSide('Edited',hop.edited),rehearsalSide('Twee round-trip',hop.roundTrip));
+  card.append(grid);
+  return card;
+}
+function rehearsalDivergenceCard(divergence){
+  const card=document.createElement('section');card.className='rehearsal-divergence';card.setAttribute('role','status');
+  const heading=document.createElement('h4');heading.textContent='First divergence · hop '+(divergence.hop+1)+', choice '+(divergence.choiceIndex+1);card.append(heading);
+  const format=side=>side.present?side.label+' → '+(side.missing?'missing: ':'')+side.target:'no recorded choice';
+  const text=document.createElement('p');
+  text.textContent='“'+divergence.choiceLabel+'”: source '+format(divergence.source)+'; edited '+format(divergence.edited)+'; Twee round-trip '+format(divergence.roundTrip)+'.';
+  card.append(text);
+  return card;
+}
+function renderRouteRehearsal(host,project,reimported){
+  host.replaceChildren();
+  const section=document.createElement('section');
+  section.className='rehearsal';
+  section.setAttribute('aria-label','Route rehearsal');
+  const heading=document.createElement('h3');heading.textContent='Route rehearsal';section.append(heading);
+  const context=document.createElement('p');context.className='rehearsal-context';
+  context.textContent='Late shift at the lighthouse: follow the recorded beam. If the route goes dark, the repair log keeps the keeper’s name.';
+  section.append(context);
+  const body=document.createElement('div');section.append(body);host.append(section);
+  const passages=project.compatibility?.sourceGraph?.passages;
+  if(!Array.isArray(passages)||!passages.length){
+    const empty=document.createElement('p');empty.className='proof-empty';
+    empty.textContent='No source graph is stored for this project. Import a Twine/Twee source or reopen a portable archive to rehearse recorded routes.';
+    body.append(empty);return;
+  }
+  let state=null;
+  const render=()=>{
+    body.replaceChildren();
+    const controls=document.createElement('div');controls.className='rehearsal-controls';
+    if(!state){
+      const label=document.createElement('label');label.textContent='Start passage ';
+      const select=document.createElement('select');select.id='rehearsalStart';
+      for(const passage of passages){
+        const option=document.createElement('option');option.value=passage.title;option.textContent=passage.title;if(passage.title==='Start')option.selected=true;select.append(option);
+      }
+      label.append(select);
+      const start=document.createElement('button');start.type='button';start.className='btn secondary';start.textContent='Start rehearsal';
+      start.addEventListener('click',()=>{try{state=createRouteRehearsal(project,reimported,{startTitle:select.value});render();}catch(error){toast(error.message);}});
+      controls.append(label,start);body.append(controls);
+      const hint=document.createElement('p');hint.className='muted';hint.style.fontSize='12px';
+      hint.textContent='Choose a source passage, then follow its recorded static choices. No macro, script or HTML is executed.';
+      body.append(hint);return;
+    }
+    const status=document.createElement('p');status.className='rehearsal-status';status.setAttribute('aria-live','polite');
+    status.textContent='Hop '+state.hops.length+' of '+state.maxHops+' · '+state.status;controls.append(status);
+    const back=document.createElement('button');back.type='button';back.className='btn ghost';back.textContent='Step back';back.disabled=!state.hops.length;
+    back.addEventListener('click',()=>{state=stepBackRouteRehearsal(state);render();});
+    const reset=document.createElement('button');reset.type='button';reset.className='btn ghost';reset.textContent='Reset';
+    reset.addEventListener('click',()=>{state=resetRouteRehearsal(project,reimported,state);render();});
+    const save=document.createElement('button');save.type='button';save.className='btn ghost';save.textContent='Download rehearsal';save.disabled=!state.hops.length;
+    save.addEventListener('click',()=>{download('panelmancer-route-rehearsal.json',rehearsalReport(state));toast('Route rehearsal downloaded.');});
+    controls.append(back,reset,save);body.append(controls);
+    if(state.firstDivergence)body.append(rehearsalDivergenceCard(state.firstDivergence));
+    if(state.status==='active'){
+      const choices=rehearsalChoices(project,reimported,state);
+      const choiceBox=document.createElement('div');choiceBox.className='rehearsal-choices';
+      for(const choice of choices){
+        const button=document.createElement('button');button.type='button';button.className='btn secondary';
+        const duplicate=choice.duplicateTotal>1?' · choice '+(choice.duplicateIndex+1)+'/'+choice.duplicateTotal:'';
+        button.textContent=choice.label+' → '+(choice.missing?'missing: ':'')+choice.target+duplicate;
+        button.addEventListener('click',()=>{try{state=stepRouteRehearsal(project,reimported,state,choice.index);render();}catch(error){toast(error.message);}});
+        choiceBox.append(button);
+      }
+      body.append(choiceBox);
+    }else{
+      const message=document.createElement('p');message.className='rehearsal-message';
+      message.textContent=state.status==='complete'?'The recorded route ends here.':state.status==='broken'?'The route goes dark: no recorded source passage continues from this choice. Repair it in the editor, then rehearse again.':state.status==='limit'?'Rehearsal limit reached ('+state.maxHops+' hops). Reset or step back.':'Rehearsal is not active.';
+      body.append(message);
+    }
+    const hops=document.createElement('div');hops.className='rehearsal-hops';
+    for(const hop of state.hops)hops.append(rehearsalHopCard(hop));
+    body.append(hops);
+  };
+  render();
+}
 function showRestorationProof(){
   const dialog=$('#proofDialog'),body=$('#proofBody');
   if(!dialog||!body)return;
   body.innerHTML='<p class="muted">Building source, restored and re-imported proof…</p>';
   if(!dialog.open)dialog.showModal();
   setTimeout(()=>{
-    let proof,error=null;
-    try{proof=buildRestorationProof(project,reimportProject(project));}
+    let proof,error=null,reimported=null;
+    try{reimported=reimportProject(project);proof=buildRestorationProof(project,reimported);}
     catch(err){error=err.message;proof=buildRestorationProof(project,null);}
     renderProof(body,proof,error);
+    const rehearsalHost=document.createElement('div');
+    body.prepend(rehearsalHost);
+    renderRouteRehearsal(rehearsalHost,project,reimported);
   },0);
 }
 $('#proofBtn').addEventListener('click',showRestorationProof);

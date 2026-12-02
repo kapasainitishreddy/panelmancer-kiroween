@@ -1,5 +1,21 @@
 # How Panelmancer used Kiro
 
+## Route Rehearsal · December 2, 2026
+
+Amazon Ergo only, on a new local `feat/route-rehearsal` branch from deployed `70d2347a5f81b25d7acda720e624ec5e34267899`. No push, publication, user contact or PR.
+
+**Feature.** `panelmancer/rehearsal.js` adds a bounded playable rehearsal inside Restoration Proof. It reuses the proof contract's source snapshot and the existing Extwee-backed Twee export/re-import pipeline. Each hop compares the recorded source choice, the current edited link at the same index, and the Twee round-trip link. Duplicate choices are distinguished by index/order; broken and missing destinations are explicit. The first-divergence card names the exact choice. A repaired practice route keeps the source hop at `missing: Margin` while edited and round-trip hops show Harbor. The rehearsal never mutates the project/source, executes imported macros/HTML, or repairs automatically. Path length is capped at 50; reset and step-back are native keyboard-operable buttons; the deterministic JSON download records story, source hash when available, cursors, hops and statuses without a timestamp.
+
+**UI.** `panelmancer/app.js` renders the rehearsal at the top of the proof dialog with the original lighthouse-shift line, responsive three-column hop cards (single column on mobile), empty state for missing source graphs, and native controls. `polish.css` supplies the layout; `service-worker.js` caches the new module.
+
+**Tests.** `tests/panelmancer-route-rehearsal.test.mjs` (5 tests) covers Dead Soul equivalence, practice break/repair with source preservation, duplicate order and reorder divergence, bounded loops and empty state. `tests/panelmancer-route-rehearsal.browser.cjs` is the runnable local Chromium path for the same flows, including keyboard step-back/reset and downloads. `tests/panelmancer-workflows-wiring.test.mjs` covers module/cache wiring. Full `npm test` 156/156, `npm run build` passes, and HTTP smoke returns 200 for the app and `rehearsal.js`. The browser script is syntax-checked but not executed here; no Playwright/Chromium is installed and the remote Kiro browser is not retried.
+
+**References.** David Rosenthal's CLIR Publication 194, https://www.clir.org/wp-content/uploads/sites/6/2025/07/An_Overview_of_Emulation_as_a_Preservation_Method_CLIRpub194.pdf, is design input for distinguishing emulation from access-oriented comparison. Direct PDF fetch returned HTTP 403; the CLIR summary and indexed primary text were consulted. No emulation or compliance claim is made. Faxi's restoration-to-use outcome is a presentation reference only; no code/text/assets reused. Extwee 2.4.3 remains MIT-licensed with `panelmancer/vendor/EXTWEE-LICENSE.txt` retained; no new runtime dependency or ZIP library.
+
+**Commit/bundle.** Code and docs are committed locally on `feat/route-rehearsal`; the final report gives the exact HEAD. An incremental bundle from deployed base `70d2347a5f81b25d7acda720e624ec5e34267899` is written to `/tmp/panelmancer-kiroween-route-rehearsal.bundle` and base64-encoded to the untracked repo-root `panelmancer-kiroween-route-rehearsal.bundle.txt` with SHA-256.
+
+Honest estimate: this bounded feature session was roughly **8–15 Kiro bonus credits**. The meter is not observable here, so this is an estimate, not actual burn.
+
 ## Focused verification follow-up · December 2, 2026
 
 Amazon Ergo only, on exact `90fafa2f42a307bd3451ee55c6a6bec22f1d3187`. A local Chromium scratch run (reported by the user, not re-run here) showed the official Playwright script needed three precise corrections and exposed one metadata defect.

@@ -1,5 +1,5 @@
 /* Panelmancer: public assets only. Personal documents never enter this cache. */
-const CACHE="panelmancer-20261202-workflows",PREFIX="panelmancer-";
+const CACHE="panelmancer-20261202-route-rehearsal",PREFIX="panelmancer-";
 const FILES=[
   "ATTRIBUTION.md",
   "MEDIA_REVIEW.json",
@@ -51,6 +51,7 @@ const FILES=[
   "panelmancer/model.js",
   "panelmancer/polish.css",
   "panelmancer/proof.js",
+  "panelmancer/rehearsal.js",
   "panelmancer/rebirth/app.js",
   "panelmancer/rebirth/book.js",
   "panelmancer/rebirth/brief.js",

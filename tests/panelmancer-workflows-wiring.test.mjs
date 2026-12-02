@@ -21,6 +21,8 @@ test('app wires proof, behavior runtime and archive modules', () => {
   assert.match(app, /addBehaviorRule,\s*updateBehaviorRule,\s*removeBehaviorRule/);
   assert.match(app, /showRestorationProof/);
   assert.match(app, /renderBehaviorBlocks/);
+  assert.match(app, /createRouteRehearsal,rehearsalChoices,stepRouteRehearsal/);
+  assert.match(app, /renderRouteRehearsal/);
   assert.match(app, /Archive import failed/);
 });
 
@@ -29,7 +31,8 @@ test('offline cache includes the new modules and a bumped cache version', () => 
   assert.match(worker, /"panelmancer\/proof\.js"/);
   assert.match(worker, /"panelmancer\/archive\.js"/);
   assert.match(worker, /"panelmancer\/standalone\.js"/);
-  assert.match(worker, /panelmancer-20261202-workflows/);
+  assert.match(worker, /"panelmancer\/rehearsal\.js"/);
+  assert.match(worker, /panelmancer-20261202-route-rehearsal/);
 });
 
 test('local browser acceptance is documented and runnable without cloud Kiro', () => {
@@ -44,4 +47,9 @@ test('local browser acceptance is documented and runnable without cloud Kiro', (
   assert.match(script, /corrupted/);
   assert.match(doc, /PANELMANCER_BASE_URL=http:\/\/127\.0\.0\.1:8080/);
   assert.match(doc, /npx playwright install chromium/);
+  const rehearsal = read('tests/panelmancer-route-rehearsal.browser.cjs');
+  assert.match(rehearsal, /Follow the missing page/);
+  assert.match(rehearsal, /First divergence/);
+  assert.match(rehearsal, /Step back/);
+  assert.match(doc, /panelmancer-route-rehearsal\.browser\.cjs/);
 });
