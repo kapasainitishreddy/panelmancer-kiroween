@@ -17,7 +17,7 @@ RFC 8493 informs the bag layout and Payload-Oxum/manifests. PREMIS informs the p
 ## Route Rehearsal
 `rehearsal.js` consumes the proof contract's source snapshot and the existing `exportTwee3` → `importTwee3` round-trip. A rehearsal stores three cursors (source, restored, re-imported) and advances through source choices by index, so duplicate labels remain distinct. Each hop records exact source/edited/round-trip targets and an explicit status. The first divergence is derived from those hops, not inferred. Path length is capped at 50 and reset/step-back are native buttons. The download is deterministic JSON with story/source hash, cursors, hops and statuses.
 
-David Rosenthal's CLIR overview of emulation is design input only: it distinguishes preserving original behavior through emulation from access-oriented approaches. Route Rehearsal is explicitly the latter—a static comparison of recorded choices—and claims no emulation or standards compliance. The "Faxi" restoration-to-use outcome is a presentation reference only; no code or text is reused.
+Kaltman et al.'s CLIR overview of emulation is design input only: it distinguishes preserving original behavior through emulation from access-oriented approaches. Route Rehearsal is explicitly the latter—a static comparison of recorded choices—and claims no emulation or standards compliance. The "Faxi" restoration-to-use outcome is a presentation reference only; no code or text is reused.
 
 ## User flow
 1. Open without credentials.
