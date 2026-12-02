@@ -1,5 +1,5 @@
 /* Panelmancer: public assets only. Personal documents never enter this cache. */
-const CACHE="panelmancer-36807f9cd315e7",PREFIX="panelmancer-";
+const CACHE="panelmancer-20261202-twee-export",PREFIX="panelmancer-";
 const FILES=[
   "ATTRIBUTION.md",
   "MEDIA_REVIEW.json",
@@ -282,6 +282,7 @@ const FILES=[
   "panelmancer/rebirth/vendor/wasm/quickjs-eval.wasm",
   "panelmancer/standalone.js",
   "panelmancer/style.css",
+  "panelmancer/twee.js",
   "panelmancer/vendor/EXTWEE-LICENSE.txt",
   "panelmancer/vendor/extwee.core.min.js",
   "shared/audio-cues.js",

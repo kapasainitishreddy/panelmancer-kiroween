@@ -150,6 +150,7 @@ function externalStoryToProject(story, sourceFormat) {
     dynamicPassages:dynamicPassages.length,issues,
     preservation:preservationDiff(split.passages,project),
     passageMetadata:split.passages.map(p=>({title:p.title,tags:p.tags||[],metadata:p.metadata||{}})),
+    sourceView:split.passages.map(p=>({title:p.title,raw:String(p.text||'').slice(0,4000),macros:/<<[\s\S]*?>>/.test(p.text),dynamic:/<<[\s\S]*?>>|\$[A-Za-z_]\w*|_[A-Za-z_]\w*|\((?:if|unless|set|put|link|click|go-to|display):/i.test(p.text)})),
     excludedPassageMetadata:all.filter(p=>excluded.has(p.title)).map(p=>({title:p.title,tags:p.tags||[],metadata:p.metadata||{},reason:privatePassages.includes(p)?'private':twineImagePassages.includes(p)?'media':scriptPassages.includes(p)?'script':stylePassages.includes(p)?'stylesheet':SYSTEM_PASSAGES.has(p.title)?'system':'excluded'}))
   };
   project.warnings.unshift(...issues,...split.warnings);

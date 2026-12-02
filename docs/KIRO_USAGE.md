@@ -1,5 +1,22 @@
 # How Panelmancer used Kiro
 
+## Twee 3 round-trip export · December 2, 2026
+
+Kiro Web with Amazon Ergo added the missing return path to the living Twine ecosystem: **Export Twee 3**. Panelmancer could already preserve a restoration (JSON, BagIt) and make it readable (offline HTML); it could not give the story back as editable source. The new `panelmancer/twee.js` writes StoryTitle, StoryData (deterministic IFID, Harlowe, opening passage), passage tags and metadata, literal links and a private `Twine.private` notes passage with provenance, source notes, repairs and compatibility limits. It is original code written against the public Twee 3 specification; no Twine runtime or parser code was copied and no network dependency was added.
+
+Kiro's implementation choices:
+- **Exact link restoration:** for unedited imports, the exporter cleans the retained raw source text the same way as the importer and puts `[[label->target]]` back at the original positions. Edited or ambiguous labels fall back to appended link lines rather than risking a wrong inline link. Nothing is dropped.
+- **Honest round-trip:** unresolved routes keep their original target names so they remain visible in Twine; repaired routes export their working destination while the notes record the missing original; hotspot-only navigation becomes one ordinary link; the private notes passage is excluded when Panelmancer re-imports the file.
+- **Fail closed:** duplicate or reserved passage names, line-breaking titles, whitespace tags, `::` body lines and link text containing Twee-unsafe characters are reported with exact messages instead of being silently rewritten.
+- **Safety warning:** when a Twee/Twine 2 import preserved macro or variable text, the app warns before export because Twine may execute that text.
+- **Offline and accessible:** the export button sits with the other exports, is available from Cmd/Ctrl+K, uses the existing status toast and responsive controls, and the new module is in the service-worker cache. No loading state was faked; export is synchronous and errors are shown in the toast.
+
+Kiro also extended Twee/Twine 2 imports with `compatibility.sourceView` so the exact-placement path works for those formats, not only Twine 1.
+
+Verification in this session: `npm test` passes 128/128 (12 new Twee export regressions), and `npm run build` succeeds. New round-trip tests cover Dead Soul (17 passages, 20 links), the Twee 3 and Twine 2 examples, the synthetic 200-passage/500-link fixture, repairs, unresolved routes, hotspot fallback, metacharacter escaping, IFID stability, fail-closed cases and UI/offline wiring. The helper `tests/helpers/twine1-fixture-document.mjs` is an inert Node-only tiddler reader; browser acceptance still uses the real HTML parser.
+
+Limits: this is Twee source export, not a Twine runtime, macro restoration or proof of fidelity. Twee structural limits are reported rather than rewritten. No deployment, publication, submission, purchase or visibility change was made. Credit use: the account meter is not observable from this sandbox and the meter lags, so exact spend is not claimed; the category ceiling is 800 bonus credits and no paid plan, top-up or other model was used.
+
 ## Guided restoration release pass · December 2, 2026
 
 Kiro Web with Amazon Ergo added *The Lighthouse Ledger*, an original Twine 1 practice sample with one intentional missing route. It implemented the preservation summary, the handoff to the owning passage and repair control, and the Read mode shortcut. The credited *Dead Soul* fixture stayed byte-identical. The first cloud run stalled during verification. Ergo recovered the existing edits in the same sandbox, ran `npm test` and `npm run build`, and pushed commit `a49fee5`. Kiro reported 115 passing tests and a successful build. [Kiro session](https://app.kiro.dev/session/f4480114-bd92-4ac8-97b0-71af189c8c71) · [Draft PR](https://github.com/kapasainitishreddy/panelmancer-kiroween/pull/1)

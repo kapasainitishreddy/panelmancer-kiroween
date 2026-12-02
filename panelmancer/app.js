@@ -5,6 +5,7 @@ import {bestiary} from '../shared/bestiary.js';
 import {exportStandalone} from './standalone.js';
 import {importTwine1,inspectTwine1,importTwee3,importTwine2HTML} from './legacy.js';
 import {createBagIt,verifyBagItArchive} from './bagit.js';
+import {exportTwee3} from './twee.js';
 import {registerCues,playCue,installAudioToggle} from '../shared/audio-cues.js';
 registerCues({flip:'assets/audio/flip.ogg',jump:'assets/audio/jump.ogg',open:'assets/audio/open.ogg',close:'assets/audio/close.ogg',export:'assets/audio/export.ogg'});
 installAudioToggle();
@@ -192,6 +193,16 @@ $('#placeBtn').addEventListener('click',()=>{if(!panel().hotspot){const fallback
 $('#reader').addEventListener('click',e=>{const jump=e.target.closest('[data-jump]');if(jump){if(mode==='edit')return toast('Switch to Read mode to follow your story.');const target=$(`#panel-${CSS.escape(jump.dataset.jump)}`);if(target){playCue('jump');target.scrollIntoView({block:'start',behavior:'smooth'});}return;}if(placing && mode==='edit'){const box=e.target.closest('.comic-panel');if(!box)return;const rect=box.getBoundingClientRect();panel().hotspot.x=Math.round(Math.max(5,Math.min(95,(e.clientX-rect.left)/rect.width*100)));panel().hotspot.y=Math.round(Math.max(5,Math.min(80,(e.clientY-rect.top)/rect.height*100)));placing=false;persist();render();toast('Hotspot placed.');}});
 $('#panelImage').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;if(file.size>2*1024*1024)return toast('Please choose an image smaller than 2 MB.');if(!['image/png','image/jpeg','image/webp','image/avif'].includes(file.type))return toast('PNG, JPEG, WebP or AVIF only. SVG uploads are not accepted.');const reader=new FileReader();reader.onload=()=>{panel().image=reader.result;persist();render();toast('Panel artwork updated.');};reader.readAsDataURL(file);e.target.value='';});
 $('#exportBtn').addEventListener('click',()=>{download('panelmancer-'+(project.title||'story').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.json',project);toast('Story exported as JSON.');playCue('export');});
+$('#exportTweeBtn').addEventListener('click',()=>{
+ try{
+  const result=exportTwee3(project);
+  if(result.dynamic&&!window.confirm('This story contains macro or variable text that Panelmancer preserved but did not run.\n\nIn Twine, that text may become active again. Review it before publishing.\n\nExport Twee 3 source anyway?'))return;
+  const safeName=(project.title||'story').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)||'story';
+  download('panelmancer-'+safeName+'.twee',result.twee,'text/plain;charset=utf-8');
+  toast(`Twee 3 source exported: ${result.passageCount} passages, ${result.linkCount} links${result.unresolved?`, ${result.unresolved} unresolved route(s) kept visible`:''}. Open it in Twine to keep editing.`);
+  playCue('export');
+ }catch(error){toast('Twee 3 export failed: '+error.message);}
+});
 $('#importFile').addEventListener('change',async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>14*1024*1024)throw new Error('Comic files must be smaller than 14 MB.');const candidate=validateProject(JSON.parse(await file.text()));remember('Comic imported');project=candidate;originalSource=null;selected=project.panels[0].id;mode='edit';placing=false;persist();render();toast('Comic imported. Original source must be reattached for a complete BagIt package.');}catch(err){toast('Import failed: '+err.message);}e.target.value='';});
 $('#resetBtn').addEventListener('click',()=>{remember('Demo restored');project=validateProject(demo);originalSource=null;selected='p1';placing=false;mode='edit';persist();render();toast('Demo restored.');});
 render();
