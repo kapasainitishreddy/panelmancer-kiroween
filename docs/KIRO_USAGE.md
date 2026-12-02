@@ -68,3 +68,30 @@ Kiro was signed out. The assistant added a list of unresolved choices to the rou
 - No DOM dependencies; all tests run in Node.js test runner
 
 **Verification:** All 114 tests pass (103 original + 11 new restoration flow + 1 fixture structure). npm build succeeds. Reproduction confirmed on current checkout—no Windows simulation needed; `.gitattributes` is the platform-independent fix.
+## Restoration summary modal with accessible counts and navigation (Dec 2, 2026)
+
+**User-visible improvement:** After successful Twine 1 historical import (e.g., Dead Soul 2013 button click), a modal dialog appears showing real restoration counts and status before the editor regains focus.
+
+**Features:**
+- Displays preserved/restored counts: "17 of 17 passages", "20 of 20 links"
+- Route status indicator: "Ready" or "X broken link(s)" (from real audit)
+- Two buttons: "Review preservation report" (scrolls to full audit), "Continue editing" (closes dialog)
+- Accessible labels describe completion state (e.g., "Story restored successfully with all routes valid")
+- Keyboard focus: modal receives focus, Escape closes it; buttons restore editor focus appropriately
+
+**Code changes:**
+- `panelmancer/index.html`: Added `<dialog>` element with restoration summary container
+- `panelmancer/app.js`: Added `showRestorationSummary()` function; updated `useTwine()` to show it on success
+- `panelmancer/polish.css`: Added dialog styling (light theme, 300–420px width, smooth backdrop blur)
+- `README.md`: Removed broken before-after.png image embed (file doesn't exist in standalone repo), retained verified Dead Soul import facts
+- `tests/twine1-restoration-flow.test.mjs`: Added 1 focused test verifying summary contract (counts, status labels, accessibility)
+
+**Failure paths preserved:**
+- User cancels preflight confirmation → current project unchanged, no dialog shown
+- Import file read error → toast message, current project unchanged
+- DOM elements missing (dialog, stats div) → function returns early, no visual change
+- Success → modal shows with real data from compatibility.preservation metadata
+
+**Verification:** All 115 tests pass (103 original + 12 from restoration flow suite). npm build succeeds. Whitespace validated (git diff --check passes). No main branch, deployment, or visibility changes.
+
+**Actual contribution:** Modal UI/UX, counts binding to real preservation data, accessible focus/announcement semantics, button navigation logic, test contract verification. Restoration summary concept and specification from follow-up request; implementation fully realized in this session.
