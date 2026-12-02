@@ -15,7 +15,7 @@ function install(){
       {label:'Import a source document',keywords:'txt pdf markdown book',run:()=>byId('sourceFile').click()},
       {label:'Review the first panel',keywords:'editor evidence',run:()=>document.querySelector('[data-edit]')?.click()},
       {label:'Switch comic / webtoon layout',keywords:'reading view',run:()=>{const el=byId('layout');el.value=el.value==='comic'?'webtoon':'comic';el.dispatchEvent(new Event('change'));}}
-    );else commands.push(command('Export comic JSON','exportBtn',{key:'save',hint:'Ctrl / ⌘ S'}),command('Export offline reader','exportHtmlBtn'),command('Export Twee 3 source','exportTweeBtn',{keywords:'twine editable revival'}),command('Add panel','addPanelBtn'),command('Switch reader / editor','modeBtn'));
+    );else commands.push(command('Export comic JSON','exportBtn',{key:'save',hint:'Ctrl / ⌘ S'}),command('Export offline reader','exportHtmlBtn'),command('Export Twee 3 source','exportTweeBtn',{keywords:'twine editable revival'}),command('Export portable archive','exportBagBtn',{keywords:'bagit integrity zip preservation'}),command('Restoration proof','proofBtn',{keywords:'source restored reimport diff evidence'}),command('Add panel','addPanelBtn'),command('Switch reader / editor','modeBtn'));
     commands.push({label:'Open legacy story converter',keywords:'twine resurrection',run:()=>location.assign(new URL('panelmancer/',base))});
   }else if(product==='powerforge'&&byId('buildLab')){
     commands=[command('Build experiment matrix','buildLab'),command('Find experiments with current filters','queryLab'),command('Example: beat Leech without Fuse','exampleLab'),command('Export SQLite database','exportLab',{key:'save',hint:'Ctrl / ⌘ S'}),command('Cancel experiment build','cancelLab')];

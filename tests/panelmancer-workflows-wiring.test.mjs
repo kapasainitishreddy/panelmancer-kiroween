@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+
+test('editor exposes proof, behavior and portable archive controls', () => {
+  const page = read('panelmancer/index.html');
+  for (const id of ['proofBtn', 'proofDialog', 'proofCloseBtn', 'behaviorEditor', 'addBehaviorRuleBtn', 'behaviorRules', 'archiveFile', 'exportBagBtn']) {
+    assert.match(page, new RegExp('id="' + id + '"'), id + ' is present');
+  }
+  assert.match(page, /Export portable archive/);
+  assert.match(page, /Import portable archive/);
+});
+
+test('app wires proof, behavior runtime and archive modules', () => {
+  const app = read('panelmancer/app.js');
+  assert.match(app, /buildRestorationProof,reimportProject/);
+  assert.match(app, /createPortableArchive,readPortableArchive,MAX_ARCHIVE_BYTES/);
+  assert.match(app, /buildStandaloneHtml/);
+  assert.match(app, /addBehaviorRule,\s*updateBehaviorRule,\s*removeBehaviorRule/);
+  assert.match(app, /showRestorationProof/);
+  assert.match(app, /renderBehaviorBlocks/);
+  assert.match(app, /Archive import failed/);
+});
+
+test('offline cache includes the new modules and a bumped cache version', () => {
+  const worker = read('service-worker.js');
+  assert.match(worker, /"panelmancer\/proof\.js"/);
+  assert.match(worker, /"panelmancer\/archive\.js"/);
+  assert.match(worker, /"panelmancer\/standalone\.js"/);
+  assert.match(worker, /panelmancer-20261202-workflows/);
+});
+
+test('local browser acceptance is documented and runnable without cloud Kiro', () => {
+  const script = read('tests/panelmancer-workflows.browser.cjs');
+  const doc = read('tests/BROWSER_ACCEPTANCE.md');
+  assert.match(script, /PANELMANCER_BASE_URL/);
+  assert.match(script, /chromium\.launch/);
+  assert.match(script, /Dead Soul|twine1-dead-soul/);
+  assert.match(script, /corrupted/);
+  assert.match(doc, /PANELMANCER_BASE_URL=http:\/\/127\.0\.0\.1:8080/);
+  assert.match(doc, /npx playwright install chromium/);
+});

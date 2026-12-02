@@ -12,7 +12,7 @@ function safePayloadPath(path){
   throw new Error('Payload paths must be safe, relative data/ paths.');
  return path;
 }
-async function sha256(bytes){
+export async function sha256(bytes){
  if(!globalThis.crypto?.subtle)throw new Error('SHA-256 requires Web Crypto. Open Panelmancer on HTTPS or localhost.');
  const digest=await globalThis.crypto.subtle.digest('SHA-256',bytes);
  return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -117,7 +117,7 @@ function readTarString(bytes,offset,length){
  const field=bytes.subarray(offset,offset+length),end=field.indexOf(0);
  return decoder.decode(end<0?field:field.subarray(0,end));
 }
-function parseTar(archive){
+export function parseTar(archive){
  const bytes=asBytes(archive);
  if(bytes.length<1536||bytes.length%512!==0)throw new Error('Invalid USTAR archive length.');
  const files=[];let offset=0,ended=false;

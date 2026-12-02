@@ -1,5 +1,5 @@
 /* Panelmancer: public assets only. Personal documents never enter this cache. */
-const CACHE="panelmancer-20261202-twee-export",PREFIX="panelmancer-";
+const CACHE="panelmancer-20261202-workflows",PREFIX="panelmancer-";
 const FILES=[
   "ATTRIBUTION.md",
   "MEDIA_REVIEW.json",
@@ -11,6 +11,7 @@ const FILES=[
   "manifest.webmanifest",
   "package.json",
   "panelmancer/app.js",
+  "panelmancer/archive.js",
   "panelmancer/assets/audio/close.ogg",
   "panelmancer/assets/audio/export.ogg",
   "panelmancer/assets/audio/flip.ogg",
@@ -49,6 +50,7 @@ const FILES=[
   "panelmancer/legacy.js",
   "panelmancer/model.js",
   "panelmancer/polish.css",
+  "panelmancer/proof.js",
   "panelmancer/rebirth/app.js",
   "panelmancer/rebirth/book.js",
   "panelmancer/rebirth/brief.js",

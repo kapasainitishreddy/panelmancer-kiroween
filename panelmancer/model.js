@@ -21,6 +21,85 @@ export function safeImage(value) {
  */
 export const MAX_PANELS = 500;
 export const MAX_LINKS = 16;
+export const MAX_BEHAVIOR_RULES = 32;
+export const MAX_RULES_PER_PANEL = 4;
+const FLAG_PATTERN = /^[A-Za-z_][A-Za-z0-9_]{0,23}$/;
+
+/** Stable, non-cryptographic text fingerprint for source/restored comparisons. */
+export function textFingerprint(value) {
+  const text = String(value ?? '');
+  let a = 0x811c9dc5, b = 0x01000193;
+  for (let index = 0; index < text.length; index++) {
+    const code = text.charCodeAt(index);
+    a = Math.imul(a ^ code, 16777619);
+    b = Math.imul(b ^ code, 2246822519);
+  }
+  return (a >>> 0).toString(16).padStart(8, '0') + (b >>> 0).toString(16).padStart(8, '0');
+}
+
+/** Compact, persistable snapshot of the source graph as restored at import.
+ * Full source text stays in sourceView/the original file; this records exact
+ * passage names, text fingerprints and link targets for later proof. */
+export function sourceGraphFromProject(project) {
+  const panels = Array.isArray(project?.panels) ? project.panels : [];
+  const titleById = new Map(panels.map(panel => [panel.id, panel.title]));
+  return {
+    passages: panels.map(panel => ({
+      title: String(panel.sourceTitle || panel.title).slice(0, 160),
+      textHash: textFingerprint(panel.text),
+      links: (Array.isArray(panel.links) ? panel.links : []).slice(0, MAX_LINKS).map(link => {
+        const target = String(link.target || '');
+        const missing = target.startsWith('missing:');
+        return {
+          label: String(link.label || 'Continue').slice(0, 100),
+          target: missing ? target.slice(8, 168) : String(titleById.get(target) || target).slice(0, 160),
+          missing
+        };
+      })
+    }))
+  };
+}
+
+function behaviorBranch(raw, panelIds, ruleLabel, branchName) {
+  if (raw == null) return { text: '', target: '' };
+  if (typeof raw !== 'object' || Array.isArray(raw)) throw new Error(`Rule "${ruleLabel}" ${branchName} must be an object with text and an optional target.`);
+  const text = String(raw.text ?? '');
+  if (text.length > 2000) throw new Error(`Rule "${ruleLabel}" ${branchName} text exceeds 2,000 characters. Shorten it; nothing was truncated.`);
+  const target = String(raw.target ?? '');
+  if (target && !panelIds.has(target)) throw new Error(`Rule "${ruleLabel}" ${branchName} points to an unknown panel. Choose an existing panel or leave the target empty.`);
+  return { text, target };
+}
+
+/** Bounded, declarative editorial behavior. No expressions, scripts or eval. */
+export function validateBehaviorRules(input, panels) {
+  if (input == null) return [];
+  if (!Array.isArray(input)) throw new Error('Behavior rules must be an array.');
+  if (input.length > MAX_BEHAVIOR_RULES) throw new Error(`A project can hold at most ${MAX_BEHAVIOR_RULES} behavior rules. Nothing was imported.`);
+  const panelIds = new Set((panels || []).map(panel => panel.id));
+  const ids = new Set(), perPanel = new Map(), rules = [];
+  input.forEach((raw, index) => {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error(`Behavior rule ${index + 1} is invalid.`);
+    const id = String(raw.id || `rule-${index + 1}`).slice(0, 40);
+    if (ids.has(id)) throw new Error(`Behavior rule ids must be unique; "${id}" is repeated.`);
+    ids.add(id);
+    const panelId = String(raw.panelId || '');
+    if (!panelIds.has(panelId)) throw new Error(`Behavior rule "${id}" points to an unknown panel. Nothing was imported.`);
+    const count = (perPanel.get(panelId) || 0) + 1;
+    if (count > MAX_RULES_PER_PANEL) throw new Error(`A panel can hold at most ${MAX_RULES_PER_PANEL} behavior rules. Nothing was imported.`);
+    perPanel.set(panelId, count);
+    const flag = String(raw.flag || '');
+    if (!FLAG_PATTERN.test(flag)) throw new Error(`Behavior rule "${id}" needs a boolean flag name of 1–24 letters, digits or underscores, starting with a letter or underscore.`);
+    const label = String(raw.label || '').trim().slice(0, 120);
+    if (!label) throw new Error(`Behavior rule "${id}" needs a short label.`);
+    rules.push({
+      id, panelId, flag, label,
+      ifTrue: behaviorBranch(raw.ifTrue, panelIds, label, 'true path'),
+      ifFalse: behaviorBranch(raw.ifFalse, panelIds, label, 'false path'),
+      editorial: true
+    });
+  });
+  return rules;
+}
 // Known Panelmancer Rebirth family schemas carry source evidence, review
 // state and art credits that this legacy importer cannot represent. Reject
 // them before any field mapping: the importer would otherwise accept the
@@ -64,10 +143,12 @@ export function validateProject(input) {
     total: Math.floor(Number(rawExcerpt.total)), kept: Math.floor(Number(rawExcerpt.kept) || panels.length),
     omittedTargets: Array.isArray(rawExcerpt.omittedTargets) ? rawExcerpt.omittedTargets.slice(0, 10000).map(t => String(t).slice(0, 160)) : []
   } : null;
+  const behaviorRules = validateBehaviorRules(input.behaviorRules, panels);
   return {
     schema: 'panelmancer-v2', title: String(input.title || 'Untitled comic').slice(0, 80), panels,
     provenance: String(input.provenance || 'Original Panelmancer project').slice(0, 200),
     sourceNotes,
+    behaviorRules,
     warnings: Array.isArray(input.warnings) ? input.warnings.slice(0, 50).map(x => String(x).slice(0, 220)) : [],
     ...(['twine1-static-review-v1','story-preservation-review-v1'].includes(input.compatibility?.schema) ? {compatibility: {
       schema: input.compatibility.schema,
@@ -79,6 +160,7 @@ export function validateProject(input) {
       ...(Array.isArray(input.compatibility.excludedPassageMetadata) ? {excludedPassageMetadata: input.compatibility.excludedPassageMetadata.slice(0,MAX_PANELS).map(item=>({title:String(item.title||'').slice(0,160),tags:Array.isArray(item.tags)?item.tags.slice(0,64).map(x=>String(x).slice(0,100)):[],metadata:item.metadata&&typeof item.metadata==='object'&&!Array.isArray(item.metadata)?item.metadata:{},reason:['private','media','script','stylesheet','system','excluded'].includes(item.reason)?item.reason:'excluded'}))} : {}),
       ...(/^[a-f0-9]{64}$/.test(String(input.compatibility.sourceSha256 || '')) ? {sourceSha256: String(input.compatibility.sourceSha256)} : {}),
       ...(Array.isArray(input.compatibility.sourceView) ? {sourceView: input.compatibility.sourceView.slice(0,MAX_PANELS).map(item=>({title:String(item.title||'').slice(0,160),raw:String(item.raw||'').slice(0,4000),macros:item.macros===true,dynamic:item.dynamic===true}))} : {}),
+      ...(Array.isArray(input.compatibility.sourceGraph?.passages) ? {sourceGraph: {passages: input.compatibility.sourceGraph.passages.slice(0,MAX_PANELS).map(item=>({title:String(item.title||'').slice(0,160),textHash:/^[a-f0-9]{16}$/.test(String(item.textHash||''))?String(item.textHash):'',links:Array.isArray(item.links)?item.links.slice(0,MAX_LINKS).map(link=>({label:String(link.label||'').slice(0,100),target:String(link.target||'').slice(0,160),missing:link.missing===true})):[]}))}} : {}),
       ...(input.compatibility.preservation && typeof input.compatibility.preservation === 'object' ? {preservation: {
         sourcePassages: Math.max(0,Math.floor(Number(input.compatibility.preservation.sourcePassages)||0)),
         restoredPassages: Math.max(0,Math.floor(Number(input.compatibility.preservation.restoredPassages)||0)),
@@ -408,4 +490,23 @@ export function restoreLink(project, panelId, index) {
 }
 export function repairedLinks(project) {
   return project.panels.flatMap(p => (p.links || []).filter(l => l.repair?.from).map(l => ({ panel: p.id, label: l.label, from: l.repair.from.slice(8), to: l.target })));
+}
+export function addBehaviorRule(project, panelId, rule = {}) {
+  const next = validateBehaviorRules([...(project.behaviorRules || []), { ...rule, panelId }], project.panels);
+  project.behaviorRules = next;
+  return next[next.length - 1];
+}
+export function updateBehaviorRule(project, ruleId, patch = {}) {
+  const rules = project.behaviorRules || [];
+  const index = rules.findIndex(rule => rule.id === ruleId);
+  if (index < 0) throw new Error('That behavior rule no longer exists.');
+  const merged = { ...rules[index], ...patch, id: rules[index].id, panelId: rules[index].panelId };
+  const next = validateBehaviorRules(rules.map((rule, i) => i === index ? merged : rule), project.panels);
+  project.behaviorRules = next;
+  return next[index];
+}
+export function removeBehaviorRule(project, ruleId) {
+  const rules = project.behaviorRules || [];
+  if (!rules.some(rule => rule.id === ruleId)) throw new Error('That behavior rule no longer exists.');
+  project.behaviorRules = rules.filter(rule => rule.id !== ruleId);
 }

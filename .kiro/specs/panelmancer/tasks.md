@@ -7,6 +7,10 @@ These are author-prepared handoff tasks, not a record of Kiro execution.
 - [x] Add regression tests and locally verify logic and static paths.
 - [x] Run limited in-memory Chromium interactions; disclose adapter boundaries.
 - [x] Complete actual Kiro development with inspectable evidence in `docs/KIRO_USAGE.md` and pull request #1.
+- [x] Add Restoration Proof (source/restored/re-imported passage-and-edge diff) with the permitted Dead Soul fixture.
+- [x] Add bounded editorial boolean behavior rules with true/false preview and an inert offline runtime.
+- [x] Add bounded, integrity-checked portable archive export/import with atomic corruption rejection.
+- [x] Add local Playwright acceptance (`tests/panelmancer-workflows.browser.cjs`) for Codex to run against the exact commit.
 - [ ] Run live-origin cross-browser and real-device acceptance tests.
 - [ ] Collect real user feedback and improve the primary workflow.
 - [ ] Finish independent category demo, source packaging and submission materials.

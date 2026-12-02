@@ -168,6 +168,7 @@ function notesPassage(project, { unresolved, dynamic }) {
   const repairs = project.panels.flatMap(panel => (panel.links || [])
     .filter(link => link.repair?.from)
     .map(link => ({ panel: panel.title, label: link.label, from: link.repair.from.replace(/^missing:/, ''), to: project.panels.find(item => item.id === link.target)?.title || link.target })));
+  const behaviorCount = Array.isArray(project.behaviorRules) ? project.behaviorRules.length : 0;
   const lines = [
     'Panelmancer restoration notes (metadata, not a story passage).',
     'This Twee 3 source was exported from a reviewed static restoration. It is not a claim of original runtime equivalence.',
@@ -183,6 +184,7 @@ function notesPassage(project, { unresolved, dynamic }) {
     '',
     `Unresolved source routes: ${unresolved}. Their original target names are kept in the exported links so they remain visible in Twine.`,
     'Panelmancer touch hotspot positions and panel artwork are not represented in Twee. Hotspot-only navigation is exported as an ordinary link when possible.',
+    behaviorCount ? `Editorial behavior rules: ${behaviorCount}. These are Panelmancer-authored declarative rules and are not represented as executable Twee/Twine code.` : 'Editorial behavior rules: none.',
     dynamic ? 'This project contains macro or variable text that Panelmancer did not execute. Twine may execute that text when the story runs; review it before publishing.' : 'Panelmancer did not execute source macros, scripts, styles or embedded media. This static text is the reviewed adaptation.'
   ];
   return `:: ${escapeName(NOTES_TITLE)} [${NOTES_TAGS.map(escapeName).join(' ')}]\n${safeNotesBody(lines.join('\n'))}`;

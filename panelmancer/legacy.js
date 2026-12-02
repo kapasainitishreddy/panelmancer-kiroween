@@ -1,5 +1,5 @@
 import './vendor/extwee.core.min.js';
-import {fromPassages, auditProject, splitLongPassages, preservationDiff} from './model.js';
+import {fromPassages, auditProject, splitLongPassages, preservationDiff, sourceGraphFromProject} from './model.js';
 
 /** Read historic Twine 1 output as inert text, never as an executable page.
  * https://github.com/iftechfoundation/twine-specs/blob/master/twine-1-htmloutput-doc.md
@@ -88,6 +88,7 @@ export function importTwine1(html, doc = document) {
   project.sourceNotes = (sourceAuthor ? 'Credits recorded in the source file (not independently verified): ' + sourceAuthor + '\n\n' : '') + 'Static-link adaptation made with Panelmancer. Original macros, scripts, styles and embedded media are not restored. Check the original source and add its URL, license or permission, and any further changes before sharing.';
   if (project.sourceNotes.length > 6000) throw new Error('Source credits exceed the 6,000-character notes limit. Nothing was imported; credits were not truncated.');
   project.compatibility = inspectTwine1(html, doc);
+  project.compatibility.sourceGraph = sourceGraphFromProject(project);
   project.compatibility.preservation = preservationDiff(split.passages, project);
   // Macro detection reads the raw source text: the displayed panels are
   // cleaned of macro markup, but the preservation report must still name
@@ -149,6 +150,7 @@ function externalStoryToProject(story, sourceFormat) {
     stylePassages:stylePassages.length+(story.storyStylesheet?1:0),
     dynamicPassages:dynamicPassages.length,issues,
     preservation:preservationDiff(split.passages,project),
+    sourceGraph:sourceGraphFromProject(project),
     passageMetadata:split.passages.map(p=>({title:p.title,tags:p.tags||[],metadata:p.metadata||{}})),
     sourceView:split.passages.map(p=>({title:p.title,raw:String(p.text||'').slice(0,4000),macros:/<<[\s\S]*?>>/.test(p.text),dynamic:/<<[\s\S]*?>>|\$[A-Za-z_]\w*|_[A-Za-z_]\w*|\((?:if|unless|set|put|link|click|go-to|display):/i.test(p.text)})),
     excludedPassageMetadata:all.filter(p=>excluded.has(p.title)).map(p=>({title:p.title,tags:p.tags||[],metadata:p.metadata||{},reason:privatePassages.includes(p)?'private':twineImagePassages.includes(p)?'media':scriptPassages.includes(p)?'script':stylePassages.includes(p)?'stylesheet':SYSTEM_PASSAGES.has(p.title)?'system':'excluded'}))

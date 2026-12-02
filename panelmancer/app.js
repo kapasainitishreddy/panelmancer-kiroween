@@ -1,11 +1,13 @@
 import {undoable,busy,reducedMotion} from '../shared/product-ui/interactions.js';
 import { $, $$, escapeHtml, load, save, download, toast } from '../shared/common.js';
-import { KEY, demo, validateProject, parseLegacyScript, auditProject, storyGraph, MAX_PANELS, addLink, updateLink, removeLink, repairLink, restoreLink, repairedLinks } from './model.js';
+import { KEY, demo, validateProject, parseLegacyScript, auditProject, storyGraph, MAX_PANELS, addLink, updateLink, removeLink, repairLink, restoreLink, repairedLinks, addBehaviorRule, updateBehaviorRule, removeBehaviorRule } from './model.js';
 import {bestiary} from '../shared/bestiary.js';
-import {exportStandalone} from './standalone.js';
+import {exportStandalone,buildStandaloneHtml} from './standalone.js';
 import {importTwine1,inspectTwine1,importTwee3,importTwine2HTML} from './legacy.js';
-import {createBagIt,verifyBagItArchive} from './bagit.js';
+
 import {exportTwee3} from './twee.js';
+import {buildRestorationProof,reimportProject} from './proof.js';
+import {createPortableArchive,readPortableArchive,MAX_ARCHIVE_BYTES} from './archive.js';
 import {registerCues,playCue,installAudioToggle} from '../shared/audio-cues.js';
 registerCues({flip:'assets/audio/flip.ogg',jump:'assets/audio/jump.ogg',open:'assets/audio/open.ogg',close:'assets/audio/close.ogg',export:'assets/audio/export.ogg'});
 installAudioToggle();
@@ -82,6 +84,60 @@ function updateSelected() {
   renderSourceView(p);
   $('#upBtn').disabled=project.panels.indexOf(p)===0; $('#downBtn').disabled=project.panels.indexOf(p)===project.panels.length-1; $('#deleteBtn').disabled=project.panels.length===1;
 }
+function renderBehaviorEditor(){
+  const box=$('#behaviorRules');if(!box)return;
+  const rules=(project.behaviorRules||[]).filter(rule=>rule.panelId===panel().id);
+  const options=selected=>'<option value="">No destination</option>'+project.panels.map(x=>`<option value="${escapeHtml(x.id)}"${x.id===selected?' selected':''}>${escapeHtml(x.title)}</option>`).join('');
+  box.innerHTML=rules.map(rule=>`<fieldset class="behavior-rule-editor" data-rule="${escapeHtml(rule.id)}"><legend>${escapeHtml(rule.label)} · ${escapeHtml(rule.flag)}</legend><div class="grid2"><div class="field"><label>Flag name</label><input class="input" data-rule-flag maxlength="24" value="${escapeHtml(rule.flag)}"></div><div class="field"><label>Rule label</label><input class="input" data-rule-label maxlength="120" value="${escapeHtml(rule.label)}"></div></div><div class="grid2"><div class="field"><label>True path text</label><textarea class="textarea" data-rule-true-text maxlength="2000" rows="2">${escapeHtml(rule.ifTrue.text)}</textarea></div><div class="field"><label>True path destination</label><select data-rule-true-target>${options(rule.ifTrue.target)}</select></div></div><div class="grid2"><div class="field"><label>False path text</label><textarea class="textarea" data-rule-false-text maxlength="2000" rows="2">${escapeHtml(rule.ifFalse.text)}</textarea></div><div class="field"><label>False path destination</label><select data-rule-false-target>${options(rule.ifFalse.target)}</select></div></div><div class="row"><button class="btn danger" data-rule-remove type="button">Remove rule</button></div></fieldset>`).join('')||'<p class="muted" style="font-size:12px">No editorial behavior rules on this panel. Add one to preview two authored paths.</p>';
+  box.querySelectorAll('[data-rule]').forEach(fieldset=>{
+    const id=fieldset.dataset.rule;
+    const update=patch=>{try{updateBehaviorRule(project,id,patch);persist();render();}catch(err){toast(err.message);renderBehaviorEditor();}};
+    fieldset.querySelector('[data-rule-flag]').addEventListener('change',e=>update({flag:e.target.value}));
+    fieldset.querySelector('[data-rule-label]').addEventListener('change',e=>update({label:e.target.value}));
+    fieldset.querySelector('[data-rule-true-text]').addEventListener('change',e=>update({ifTrue:{...project.behaviorRules.find(r=>r.id===id).ifTrue,text:e.target.value}}));
+    fieldset.querySelector('[data-rule-true-target]').addEventListener('change',e=>update({ifTrue:{...project.behaviorRules.find(r=>r.id===id).ifTrue,target:e.target.value}}));
+    fieldset.querySelector('[data-rule-false-text]').addEventListener('change',e=>update({ifFalse:{...project.behaviorRules.find(r=>r.id===id).ifFalse,text:e.target.value}}));
+    fieldset.querySelector('[data-rule-false-target]').addEventListener('change',e=>update({ifFalse:{...project.behaviorRules.find(r=>r.id===id).ifFalse,target:e.target.value}}));
+    fieldset.querySelector('[data-rule-remove]').addEventListener('click',()=>{remember('Behavior rule removed');removeBehaviorRule(project,id);persist();render();toast('Behavior rule removed.');});
+  });
+}
+const behaviorPreviewFlags={};
+function updateBehaviorPreview(box,rule){
+  const active=behaviorPreviewFlags[rule.flag]===true;
+  box.querySelectorAll('.behavior-branch-preview > div').forEach(card=>{
+    const selected=(card.dataset.branch==='true')===active;
+    card.dataset.active=String(selected);
+    if(selected)card.setAttribute('aria-current','true');else card.removeAttribute('aria-current');
+  });
+}
+function renderBehaviorBlocks(section,panelId){
+  const rules=(project.behaviorRules||[]).filter(rule=>rule.panelId===panelId);
+  for(const rule of rules){
+    const box=document.createElement('section');
+    box.className='behavior-preview';
+    box.setAttribute('aria-label','Editorial behavior: '+rule.label);
+    const badge=document.createElement('small');badge.textContent='EDITORIAL RULE · '+rule.label;box.append(badge);
+    const toggle=document.createElement('label');toggle.className='behavior-flag-toggle';
+    const input=document.createElement('input');input.type='checkbox';input.checked=behaviorPreviewFlags[rule.flag]===true;
+    input.addEventListener('change',()=>{behaviorPreviewFlags[rule.flag]=input.checked;updateBehaviorPreview(box,rule);});
+    toggle.append(input,document.createTextNode(' '+rule.flag+' (preview flag)'));box.append(toggle);
+    const grid=document.createElement('div');grid.className='behavior-branch-preview';
+    for(const branchName of ['true','false']){
+      const data=branchName==='true'?rule.ifTrue:rule.ifFalse;
+      const card=document.createElement('div');card.dataset.branch=branchName;
+      const strong=document.createElement('strong');strong.textContent=branchName==='true'?'True path':'False path';
+      const text=document.createElement('p');text.textContent=data.text||'(No text on this path.)';
+      card.append(strong,text);
+      if(data.target){
+        const button=document.createElement('button');button.type='button';button.className='btn secondary';button.textContent='Follow path';
+        button.addEventListener('click',()=>{const target=document.getElementById('panel-'+data.target);if(target){playCue('jump');target.scrollIntoView({block:'start',behavior:reducedMotion()?'auto':'smooth'});}});
+        card.append(button);
+      }
+      grid.append(card);
+    }
+    box.append(grid);section.append(box);updateBehaviorPreview(box,rule);
+  }
+}
 function render() {
   const p = panel();
   $('#previewTitle').textContent = project.title;
@@ -97,6 +153,7 @@ function render() {
   $('#placeBtn').textContent=placing?'Cancel placing':'◎ Place hotspot';
   updateSelected();
   renderLinkEditor();
+  renderBehaviorEditor();
   renderAudit();
   renderStoryMap();
   for (const x of panels) {
@@ -109,6 +166,10 @@ function render() {
       choices.append(button);
     }
     section.append(choices);
+  }
+  for (const x of panels) {
+    const section = document.getElementById('panel-' + x.id);
+    if (section) renderBehaviorBlocks(section, x.id);
   }
 }
 $('#sourceNotes').addEventListener('input',e=>{project.sourceNotes=e.target.value;persist();});
@@ -135,7 +196,7 @@ $('#storyMapIssues')?.addEventListener('click',e=>{
 });
 $('#panelList').addEventListener('click',e=>{const item=e.target.closest('[data-select]');if(!item)return;selected=item.dataset.select;placing=false;playCue('flip');render();});
 $('#addPanelBtn').addEventListener('click',()=>{if(project.panels.length>=MAX_PANELS)return toast(`Resource guard: maximum ${MAX_PANELS} panels.`);const id='p'+Math.random().toString(36).slice(2,10);project.panels.push({id,title:'New discovery',text:'Describe what happens next...',image:'assets/terminal.svg',effect:'float',hotspot:null});selected=id;placing=false;persist();render();toast('Panel created.');});
-$('#deleteBtn').addEventListener('click',()=>{if(project.panels.length===1)return;remember('Panel deleted');const index=project.panels.findIndex(p=>p.id===selected);project.panels.splice(index,1);project.panels.forEach(p=>{if(p.hotspot?.target===selected)p.hotspot=null;});selected=project.panels[Math.max(0,index-1)].id;persist();render();});
+$('#deleteBtn').addEventListener('click',()=>{if(project.panels.length===1)return;remember('Panel deleted');const index=project.panels.findIndex(p=>p.id===selected);project.panels.splice(index,1);project.panels.forEach(p=>{if(p.hotspot?.target===selected)p.hotspot=null;});project.behaviorRules=(project.behaviorRules||[]).filter(rule=>rule.panelId!==selected).map(rule=>({...rule,ifTrue:{...rule.ifTrue,target:rule.ifTrue.target===selected?'':rule.ifTrue.target},ifFalse:{...rule.ifFalse,target:rule.ifFalse.target===selected?'':rule.ifFalse.target}}));selected=project.panels[Math.max(0,index-1)].id;persist();render();});
 function move(direction){const from=project.panels.findIndex(p=>p.id===selected),to=from+direction;if(to<0||to>=project.panels.length)return;[project.panels[from],project.panels[to]]=[project.panels[to],project.panels[from]];persist();render();}
 function renderLinkEditor(){
   const box=$('#linkEditor');if(!box)return;
@@ -152,6 +213,15 @@ function renderLinkEditor(){
   box.querySelectorAll('[data-link-remove]').forEach(el=>el.addEventListener('click',e=>{const i=Number(e.currentTarget.dataset.linkRemove);try{remember('Choice removed');removeLink(project,p.id,i);persist();render();toast('Choice removed.');}catch(err){toast(err.message);}}));
 }
 $('#addLinkBtn').addEventListener('click',()=>{const p=panel();const fallback=project.panels.find(x=>x.id!==p.id);try{const link=addLink(project,p.id,'Continue',fallback?fallback.id:'');persist();selected=p.id;render();toast('Choice added; edit its text and destination.');}catch(err){toast(err.message);}});
+$('#addBehaviorRuleBtn').addEventListener('click',()=>{
+  const p=panel();
+  const id='rule-'+Math.random().toString(36).slice(2,9);
+  const flag='flag'+Math.random().toString(36).slice(2,6);
+  try{
+    addBehaviorRule(project,p.id,{id,flag,label:'New boolean rule',ifTrue:{text:'The true path.',target:''},ifFalse:{text:'The false path.',target:''}});
+    persist();render();toast('Editorial behavior rule added. Toggle the preview flag to test both paths.');
+  }catch(err){toast(err.message);}
+});
 $('#upBtn').addEventListener('click',()=>move(-1));$('#downBtn').addEventListener('click',()=>move(1));
 $('#modeBtn').addEventListener('click',()=>{mode=mode==='edit'?'read':'edit';placing=false;playCue(mode==='read'?'open':'close');render();});
 let mapOpen=false;
@@ -213,35 +283,29 @@ $('#addCreatureBtn').addEventListener('click',()=>{if(project.panels.length>=MAX
 $('#exportHtmlBtn').addEventListener('click',async()=>{try{await busy('legacy-export',$('#reader'),()=>exportStandalone(project));toast('Offline interactive reader exported.');playCue('export');}catch(err){toast('HTML export failed: '+err.message);}});
 $('#exportBagBtn').addEventListener('click',async()=>{
  try{
-  const safeName=(project.title||'story').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,50)||'story';
-  const routes=auditProject(project);
-  const sourceFilename=originalSource?String(originalSource.name||'original-source.txt').split(/[\\/]/).pop().replace(/[^a-zA-Z0-9._-]/g,'_').slice(0,120)||'original-source.txt':null;
-  const sourcePath=sourceFilename?'data/original-source/'+sourceFilename:null;
-  const provenance={'@context':{prov:'http://www.w3.org/ns/prov#',schema:'https://schema.org/',premis:'http://www.loc.gov/premis/rdf/v3/'},'@graph':[
-   {'@id':'urn:panelmancer:source','@type':'prov:Entity','schema:name':originalSource?.name||'Original source not attached','premis:formatName':originalSource?.mime||'unknown'},
-   {'@id':'urn:panelmancer:import','@type':'prov:Activity','schema:name':'Static story import and compatibility review','prov:used':sourcePath?{'@id':sourcePath}:{'@id':'urn:panelmancer:source'},'prov:endedAtTime':new Date().toISOString(),'premis:eventType':'ingestion','premis:eventOutcome':'Static subset; unsupported behavior is documented.'},
-   {'@id':'urn:panelmancer:project','@type':'prov:Entity','schema:name':project.title,'prov:wasGeneratedBy':{'@id':'urn:panelmancer:import'},'prov:wasDerivedFrom':sourcePath?{'@id':sourcePath}:{'@id':'urn:panelmancer:source'}}
-  ]};
-  const payload=[
-   {path:'data/panelmancer-project.json',content:JSON.stringify(project,null,2)},
-   {path:'data/preservation-report.json',content:JSON.stringify({schema:'panelmancer-preservation-report-v1',title:project.title,provenance:project.provenance,compatibility:project.compatibility||null,warnings:project.warnings||[],repairs:repairedLinks(project),routes},null,2)},
-   {path:'data/source-notes.txt',content:project.sourceNotes||'No source notes were recorded.'},
-   {path:'data/provenance.json',content:JSON.stringify(provenance,null,2)},
-   {path:'data/README.txt',content:'Panelmancer BagIt 1.0 preservation export.\n\nThe project JSON contains the restored static story, passage tags and source metadata. The preservation report describes retained links, omissions and unsupported behavior. This is not a claim of original runtime equivalence.\n'}
-  ];
-  if(originalSource){
-   payload.push({path:sourcePath,content:originalSource.content});
-   payload.push({path:'data/original-source-record.json',content:JSON.stringify({name:originalSource.name,mime:originalSource.mime||'text/plain',included:true,bytes:new TextEncoder().encode(originalSource.content).length},null,2)});
-  }else{
-   payload.push({path:'data/original-source-not-attached.txt',content:'The original source file was not attached to this editor session. Re-import the original file and export the BagIt archive again to include its exact bytes. This bag contains the restored project and preservation report only.'});
-  }
-  const bag=await createBagIt({payload,identifier:'panelmancer-'+safeName});
-  const verified=await verifyBagItArchive(bag.archive);
-  if(!verified.valid)throw new Error('The generated BagIt archive failed verification: '+verified.errors.join('; '));
-  const blob=new Blob([bag.archive],{type:'application/x-tar'}),url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download='panelmancer-'+safeName+'-bagit.tar';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-  toast('BagIt 1.0 archive created: '+bag.payloadFiles+' payload files, '+bag.payloadBytes+' bytes. '+(originalSource?'Original source included.':'Original source not attached; see archive notice.'));
- }catch(error){toast('BagIt export failed: '+error.message);}
+  await busy('portable-archive',$('#reader'),async()=>{
+   const includeOriginal=originalSource?window.confirm('Include the original source file in this portable archive?\n\nOnly include it if you have permission to store and share it. The file is kept as inert bytes and is never executed.\n\nOK includes the source; Cancel exports without it.'):false;
+   const readerHtml=await buildStandaloneHtml(project);
+   const result=await createPortableArchive({project,originalSource,readerHtml,includeOriginal,rightsNote:includeOriginal?'User confirmed permission to include the inert original source.':''});
+   const safeName=(project.title||'story').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,50)||'story';
+   const blob=new Blob([result.archive],{type:'application/x-tar'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+   a.href=url;a.download='panelmancer-'+safeName+'-portable.tar';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   toast('Portable archive created: '+result.payloadFiles+' payload files, '+result.payloadBytes+' bytes. '+(result.includeOriginal?'Inert original source included.':'Original source not included; see archive notice.'));
+   playCue('export');
+  });
+ }catch(error){toast('Portable archive failed: '+error.message);}
+});
+$('#archiveFile').addEventListener('change',async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  if(file.size>MAX_ARCHIVE_BYTES)throw new Error('Archive exceeds the 50 MB import limit. Nothing was imported.');
+  const result=await readPortableArchive(new Uint8Array(await file.arrayBuffer()));
+  remember('Portable archive imported');
+  project=result.project;originalSource=result.originalSource;selected=project.panels[0].id;mode='edit';placing=false;
+  persist();render();
+  toast(`Portable archive reopened: ${project.panels.length} passages${result.originalSource?', inert original source reattached':''}. Integrity verified.`);
+ }catch(error){toast('Archive import failed: '+error.message+' Your current project is unchanged.');}
+ finally{e.target.value='';}
 });
 
 
@@ -265,6 +329,115 @@ function renderAudit() {
     first?.focus({preventScroll:true});
   });
 }
+function proofBadge(status){
+  const span=document.createElement('span');
+  span.className='proof-status '+status;
+  span.textContent=status;
+  return span;
+}
+function renderProof(body,proof,reimportError){
+  body.replaceChildren();
+  if(!proof.hasSource){
+    const empty=document.createElement('div');
+    empty.className='proof-empty';
+    empty.textContent='No source snapshot is stored for this project. Import a Twine 1, Twee 3 or Twine 2 source (or reopen a portable archive) to build a source ↔ restored ↔ re-imported proof. Original editor projects have no source to compare.';
+    body.append(empty);
+    return;
+  }
+  const attribution=document.createElement('section');
+  attribution.className='proof-attribution';
+  const addLine=(labelText,value)=>{const p=document.createElement('p');p.style.margin='4px 0';const strong=document.createElement('strong');strong.textContent=labelText+' ';p.append(strong,document.createTextNode(value));attribution.append(p);};
+  addLine('Format:',proof.attribution.format);
+  addLine('Provenance:',proof.attribution.provenance);
+  if(proof.attribution.sourceSha256)addLine('Source SHA-256:',proof.attribution.sourceSha256);
+  addLine('Source records:',String(proof.attribution.records??'not recorded'));
+  if(proof.attribution.excludedPassages)addLine('Excluded source passages:',String(proof.attribution.excludedPassages));
+  const notes=document.createElement('details');
+  const notesSummary=document.createElement('summary');notesSummary.textContent='Source notes and credits';
+  const notesText=document.createElement('pre');notesText.textContent=proof.attribution.sourceNotes||'No source notes were recorded.';
+  notes.append(notesSummary,notesText);attribution.append(notes);body.append(attribution);
+  const summary=document.createElement('div');summary.className='proof-summary';
+  const counts=proof.counts;
+  for(const [labelText,value] of [['Preserved',counts.preserved],['Edited',counts.edited],['Unresolved',counts.unresolved],['Added',counts.added],['Missing',counts.missing],['Round-trip changes',counts.roundTripChanges],['Source links',counts.sourceEdges]]){
+    const span=document.createElement('span');span.textContent=labelText+': '+value;summary.append(span);
+  }
+  body.append(summary);
+  if(reimportError){
+    const warning=document.createElement('p');warning.className='warning';warning.textContent='Re-import check unavailable: '+reimportError+' Source and restored states are still compared.';body.append(warning);
+  }else if(!proof.roundTripAvailable){
+    const warning=document.createElement('p');warning.className='warning';warning.textContent='Re-import check unavailable. Source and restored states are still compared.';body.append(warning);
+  }
+  const controls=document.createElement('div');controls.className='proof-controls';
+  const label=document.createElement('label');label.textContent='Show ';
+  const select=document.createElement('select');select.id='proofFilter';
+  for(const [value,text] of [['all','All passages'],['preserved','Preserved'],['edited','Edited'],['unresolved','Unresolved'],['added','Added'],['missing','Missing'],['roundtrip','Round-trip changes']]){
+    const option=document.createElement('option');option.value=value;option.textContent=text;select.append(option);
+  }
+  label.append(select);controls.append(label);body.append(controls);
+  const list=document.createElement('div');body.append(list);
+  const renderList=()=>{
+    list.replaceChildren();
+    const filter=select.value;
+    const shown=proof.passages.filter(passage=>filter==='all'?true:filter==='roundtrip'?passage.roundTripStatus==='changed':passage.status===filter);
+    if(!shown.length){
+      const empty=document.createElement('p');empty.className='proof-empty';empty.textContent='No passages match this filter.';list.append(empty);return;
+    }
+    for(const passage of shown){
+      const details=document.createElement('details');details.className='proof-passage';
+      const summaryRow=document.createElement('summary');
+      const title=document.createElement('span');title.className='proof-title';title.textContent=passage.restoredTitle||passage.sourceTitle||'Untitled';
+      summaryRow.append(title,proofBadge(passage.status));
+      if(passage.roundTripStatus==='changed')summaryRow.append(proofBadge('changed'));
+      details.append(summaryRow);
+      const content=document.createElement('div');content.className='proof-body';
+      const grid=document.createElement('div');grid.className='proof-grid';
+      const column=(heading,text,note)=>{
+        const section=document.createElement('section');
+        const h=document.createElement('h4');h.textContent=heading;
+        const pre=document.createElement('pre');pre.textContent=text??'Not available.';
+        section.append(h,pre);
+        if(note){const small=document.createElement('small');small.textContent=note;section.append(small);}
+        return section;
+      };
+      grid.append(column('Source',passage.sourceText,passage.sourceTextTruncated?'Stored source text is capped at 4,000 characters; the original file remains authoritative.':null));
+      grid.append(column('Restored',passage.restoredText));
+      grid.append(column('Re-imported',passage.reimportedText,passage.roundTripStatus==='unavailable'?'Re-import unavailable.':null));
+      content.append(grid);
+      const edges=document.createElement('ul');edges.className='proof-edges';
+      if(!passage.edges.length){const li=document.createElement('li');li.textContent='No literal links.';edges.append(li);}
+      for(const edge of passage.edges){
+        const li=document.createElement('li');
+        const status=document.createElement('span');status.className='edge-status';status.textContent=edge.status;
+        const text=document.createElement('span');
+        let line=edge.label+' → '+(edge.missing?'missing: ':'')+edge.target;
+        if(edge.restored)line+=' · restored: '+edge.restored.label+' → '+(edge.restored.missing?'missing: ':'')+edge.restored.target;
+        const repairedFrom=edge.repairedFrom||edge.restored?.repairedFrom;
+        if(repairedFrom)line+=' · repaired from missing "'+repairedFrom+'"';
+        text.textContent=line;
+        li.append(status,text);edges.append(li);
+      }
+      content.append(edges);details.append(content);list.append(details);
+    }
+  };
+  select.addEventListener('change',renderList);
+  renderList();
+}
+function showRestorationProof(){
+  const dialog=$('#proofDialog'),body=$('#proofBody');
+  if(!dialog||!body)return;
+  body.innerHTML='<p class="muted">Building source, restored and re-imported proof…</p>';
+  if(!dialog.open)dialog.showModal();
+  setTimeout(()=>{
+    let proof,error=null;
+    try{proof=buildRestorationProof(project,reimportProject(project));}
+    catch(err){error=err.message;proof=buildRestorationProof(project,null);}
+    renderProof(body,proof,error);
+  },0);
+}
+$('#proofBtn').addEventListener('click',showRestorationProof);
+$('#proofCloseBtn').addEventListener('click',()=>$('#proofDialog').close());
+$('#proofDialog').addEventListener('click',event=>{if(event.target===$('#proofDialog'))$('#proofDialog').close();});
+
 function showRestorationSummary() {
   const report = auditProject(project);
   const preservation = project.compatibility?.preservation;

@@ -42,14 +42,33 @@ Existing Twine converters such as [Twiddle](https://klembot.github.io/twiddle/) 
 4. Approve the panels, confirm rights and **Publish reader** to download a standalone, offline HTML comic.
 5. Visit `/panelmancer/` to import a historical-format Twine 1 example and compare the original passages with the modern touch reader.
 
+## Review workflows: proof, behavior, portable archive
+
+### Restoration Proof
+1. Choose **Try a real 2013 story** and accept the static-copy review. The permitted *Dead Soul* fixture keeps its bytes and credit; nothing in the proof edits the source.
+2. Choose **Restoration proof**. The dialog compares the import-time source snapshot, your current restored graph, and a fresh Twee 3 re-import. It shows preserved/edited/unresolved/added/missing passages, exact link targets, round-trip changes, source format, SHA-256 and source notes.
+3. Use **Practice a broken route (new sample)**, open the proof to see the unresolved `Margin` route, repair it to **Harbor**, then reopen the proof. The route is now an editorial edit and the original missing target remains visible.
+
+### Editorial boolean behavior
+1. Open **Editorial behavior rules** in the panel editor and choose **Add boolean rule**.
+2. Give the rule a flag name, a label, and true/false path text. Optionally choose a destination for either path. Rules are bounded (4 per panel, 32 per project) and marked editorial; source macros and scripts remain inert.
+3. Toggle the preview flag to test both paths in the editor. Export **Publish offline HTML**: the reader includes a declarative runtime with both branches and flag toggles. It uses no `eval`, `Function` constructor, imported scripts or original macro execution.
+
+### Portable archive
+1. Choose **Export portable archive**. If the original source is attached, confirm that you have permission to include it; otherwise the archive records that it was not included.
+2. The `.tar` package contains the inert original source (when permitted), offline reader, editable project JSON, Twee source, credits, provenance and a SHA-256 integrity report in a BagIt 1.0-style layout.
+3. In a fresh browser session, choose **Import portable archive**. The app verifies paths, BagIt manifests and every payload checksum before replacing any state. A deliberately corrupted archive is rejected with the current project unchanged.
+
+Local browser acceptance for all three workflows is documented in `tests/BROWSER_ACCEPTANCE.md` and run with `node tests/panelmancer-workflows.browser.cjs` against a local server. It is intended for Codex/local Chromium because the Kiro remote browser cannot reach this sandbox. No cloud browser result is claimed here.
+
 ## Shipped features
 | Area | What works |
 | --- | --- |
-| **Legacy restoration** | Static Twine 1 passages and `::` story cards, branching links, unresolved-link reporting with in-editor choice repair (retarget, relabel, add or remove branch choices), mobile touch hotspots, offline reader export. |
+| **Legacy restoration** | Static Twine 1 passages and `::` story cards, branching links, unresolved-link reporting with in-editor choice repair (retarget, relabel, add or remove branch choices), mobile touch hotspots, offline reader export, Restoration Proof source/restored/re-imported diff. |
 | **Books → visuals** | Novel, archive and research modes; paste, TXT/Markdown imports and selected paragraph-to-panel storyboards with editorial panel removal disclosed as uncovered source. |
 | **Source integrity** | Exact quotation offsets, source-block links, coverage/omission notices, explicit editorial adaptations and per-panel review. |
 | **Editor** | Captions, chapter/panel ordering, notes, creator-supplied raster artwork, three palettes and comic/webtoon layouts. |
-| **Publishing** | Offline HTML with citations; print-to-PDF via the browser; local saves and JSON backup/restore; Twee 3 round-trip export back to editable Twine source. |
+| **Publishing** | Offline HTML with citations; print-to-PDF via the browser; local saves and JSON backup/restore; Twee 3 round-trip export; bounded portable archive with inert original, offline reader, editable project and SHA-256 integrity report. |
 | **Interface** | Cmd/Ctrl+K command search, shortcut hints, undoable actions, accessible editing, responsive typography, reduced-motion and depth preferences. |
 | **PDF import** | Consent-gated PDF.js 6.5.438 text-layer adapter. Independent release builds vendor the official npm tarball, verify its SHA-512 SRI, and package the local module, worker, CMaps, standard fonts, optional WASM decoders and Apache-2.0 license; source checkout uses a pinned jsDelivr fallback. |
 
@@ -85,6 +104,9 @@ Browser-native JavaScript ES modules and CSS, no backend. The two studios live u
 - Input bounds are enforced and disclosed, never silently truncated: Twine 1 HTML up to 2 MB, card-stack text up to 200 KB, project JSON up to 14 MB, up to 500 panels after long-passage splitting, passage text up to 8,000 characters per panel (longer passages split at paragraph boundaries with continue links), up to 16 links per panel (a denser passage or panel is rejected with its exact link count, never silently trimmed), and PNG/JPEG/WebP/AVIF panel art up to 2 MB per upload (JSON restores accept data-URI art up to 3 MB per panel). The panel list includes a title filter for navigating large graphs.
 - Twine 1 macros and scripts are never executed. Macro markup (timed, conditional or printed behavior) is removed from the displayed prose while the enclosed story text is kept; every affected passage is named in the import warnings and in the preservation report's not-executed list. The import is a full static story graph with branching links, not complete Twine runtime compatibility.
 - Twine 1 stories import as complete story graphs: every passage becomes a panel, nothing is capped, sampled or excerpted. A 500-panel resource guard (for in-browser editing, local saves and the offline export) declines larger stories with their exact size and leaves the current project untouched; the story is never truncated. A synthetic 200-passage, 500-link fixture imports end-to-end in the browser in about a tenth of a second with zero broken links, and every link survives JSON backups and the offline export. Projects saved from the earlier excerpt flow still load: links to deliberately omitted passages are reported separately from genuinely broken links, and excerpt metadata persists through JSON backups and the offline export.
+- Restoration Proof compares the supported static graph, not the original runtime. Source text shown in the proof comes from the stored `sourceView` snapshot (capped at 4,000 characters per passage) and is a fingerprint-backed comparison; the untouched original file remains authoritative. A re-import check can fail when a Twee structural limit prevents export, and that failure is shown rather than hidden.
+- Editorial behavior rules are user-authored declarative data, not recovered legacy behavior. They are bounded (4 per panel, 32 per project), marked editorial, and interpreted by a small offline runtime with no `eval`, `Function` constructor, script import or arbitrary code. Source macros and scripts remain inert.
+- The portable archive uses a BagIt 1.0-style USTAR layout and RFC 8493 manifests, plus a Panelmancer SHA-256 integrity report and PREMIS-inspired provenance. It is not BagIt-certified, fully PREMIS-conformant, digitally signed or an authenticity guarantee. Original source inclusion requires a permission confirmation and is stored as inert bytes; import verifies paths, manifests, sizes and checksums before changing state, with a 50 MB archive ceiling and a 5 MB original-source ceiling.
 - Desktop Chromium, Firefox and WebKit primary workflows have recorded author-run checks. Physical phones, assistive technology, deployed static files and cross-browser offline use remain outside that proof; recorded in the internal validation records.
 
 ## Competition status
@@ -159,5 +181,8 @@ BagIt checksums establish payload and tag-file integrity against the included ma
 
 - Twee 3 Specification v3.0.2, IFTF Twine specs repository: https://github.com/iftechfoundation/twine-specs/blob/master/twee-3-specification.md. Read to check passage headers, tag/metacharacter escaping and StoryData fields for the Twee 3 round-trip export. No specification text is copied. Its licence was not independently verified.
 - Extwee (Dan Cox), MIT licence per its npm listing: https://www.npmjs.com/package/extwee. The Twee 3 parser used by the importer.
-- RFC 8493, The BagIt File Packaging Format (V1.0): https://www.rfc-editor.org/rfc/rfc8493. The preservation export follows its bag layout.
+- RFC 8493, The BagIt File Packaging Format (V1.0): https://www.rfc-editor.org/rfc/rfc8493. The portable archive follows its bag layout, Payload-Oxum and SHA-256 manifest model; it is not a claim of BagIt certification. Direct fetch returned HTTP 403 in this sandbox, so the RFC Editor abstract and manifest model were checked through indexed primary text instead.
+- PREMIS Data Dictionary, Library of Congress: https://www.loc.gov/standards/premis/ . Used only as preservation-metadata vocabulary for the provenance record; no full PREMIS conformance is claimed. Direct fetch returned HTTP 403 in this sandbox; the PREMIS 3.0 Data Dictionary entity model (Object, Event, Rights) was checked through indexed primary text.
+- Twine 1 HTML output documentation, IFTF: https://github.com/iftechfoundation/twine-specs/blob/master/twine-1-htmloutput-doc.md. The importer independently implements the documented static subset; no Twine runtime is copied or executed.
+- No ZIP library or new runtime dependency was needed: the archive uses the project's existing original USTAR writer. Extwee 2.4.3 remains MIT-licensed; its notice is retained in `panelmancer/vendor/EXTWEE-LICENSE.txt`.
 - The Twine 1 source-passage view is original code written for this project; no code was taken from Twine.

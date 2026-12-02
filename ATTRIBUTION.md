@@ -43,6 +43,12 @@ Earlier project notes describe the images below as AI-generated at author time; 
 - sql.js 1.16.0: MIT, https://www.npmjs.com/package/sql.js/v/1.16.0 and https://github.com/sql-js/sql.js . Full notice is retained in `powerforge/SQLJS-LICENSE.txt`; pinned artifact hashes and the small ES-module adapter are recorded in `powerforge/FORGE_LAB_VENDOR.md`. The WASM distribution is unchanged. SQLite is public domain: https://sqlite.org/copyright.html . This third-party component is not original code or Kiro-authored work.
 
 
+## Panelmancer review workflows (Restoration Proof, editorial behavior, portable archive)
+- Original code in `panelmancer/proof.js`, `panelmancer/archive.js`, the declarative runtime in `panelmancer/standalone.js`, and the associated model/UI/tests. No new third-party code, ZIP library, network-fetched runtime dependency or external model was added.
+- RFC 8493 (BagIt) informed the USTAR bag layout, Payload-Oxum and SHA-256 manifest verification. The Library of Congress PREMIS Data Dictionary informed only the provenance vocabulary (Object/Event/Rights-inspired records). Direct fetches of both primary sources returned HTTP 403 in this sandbox; their indexed primary text was consulted instead. No BagIt certification, full PREMIS conformance, digital signature or authenticity guarantee is claimed.
+- The archive stores the original source only after a user permission confirmation and treats it as inert bytes. Checksums detect changes only against a trusted manifest; they do not authenticate the creator.
+- The behavioral runtime interprets bounded user-authored boolean rules with plain conditionals and `textContent`. It contains no `eval`, `Function` constructor, imported scripts or original macro execution.
+
 ## Panelmancer interactive-fiction format parser
 - Extwee 2.4.3, MIT License, copyright (c) 2022 Dan Cox: `panelmancer/vendor/extwee.core.min.js`. The upstream browser bundle is preserved with one environment-only UMD wrapper change: its global target is changed from top-level `this` (undefined in ES modules) to `globalThis`. Parser logic is unchanged. It is used for Twee 3 and Twine 2 HTML parsing; Panelmancer still performs its own conservative static-link adaptation and compatibility reporting. It does not execute imported macros, story JavaScript or stylesheets. Full notice: `panelmancer/vendor/EXTWEE-LICENSE.txt`. Upstream: https://github.com/videlais/extwee .
 
