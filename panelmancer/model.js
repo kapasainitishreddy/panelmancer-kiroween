@@ -273,7 +273,7 @@ export function auditProject(project) {
   const edges = panel => [...(panel.links || []), ...(panel.hotspot ? [panel.hotspot] : [])];
   for (const panel of project.panels) for (const link of edges(panel)) {
     if (!ids.has(link.target)) {
-      const entry = { from: panel.title, label: link.label, target: link.target };
+      const entry = { from: panel.title, label: link.label, target: link.target, panelId: panel.id };
       const missingTitle = String(link.target).startsWith('missing:') ? String(link.target).slice(8) : null;
       if (missingTitle && omittedTargets.has(missingTitle)) omittedLinks.push(entry); else broken.push(entry);
     }

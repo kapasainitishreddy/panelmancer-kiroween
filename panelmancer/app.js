@@ -109,6 +109,7 @@ $('#panelEffect').addEventListener('change',e=>{panel().effect=e.target.value;pe
 $('#hotspotLabel').addEventListener('input',e=>{if(panel().hotspot){panel().hotspot.label=e.target.value;persist();const lbl=$('.hotspot-label');if(lbl)lbl.textContent=e.target.value;}});
 $('#targetPanel').addEventListener('change',e=>{const value=e.target.value;panel().hotspot=value?{x:panel().hotspot?.x??55,y:panel().hotspot?.y??35,label:panel().hotspot?.label||'Touch to continue',target:value}:null;persist();render();});
 $('#panelFilter').addEventListener('input',e=>{panelFilter=e.target.value;render();});
+$('#storyMapIssues')?.addEventListener('click',e=>{const b=e.target.closest('[data-open-panel]');if(!b)return;selected=b.dataset.openPanel;placing=false;render();});
 $('#panelList').addEventListener('click',e=>{const item=e.target.closest('[data-select]');if(!item)return;selected=item.dataset.select;placing=false;playCue('flip');render();});
 $('#addPanelBtn').addEventListener('click',()=>{if(project.panels.length>=MAX_PANELS)return toast(`Resource guard: maximum ${MAX_PANELS} panels.`);const id='p'+Math.random().toString(36).slice(2,10);project.panels.push({id,title:'New discovery',text:'Describe what happens next...',image:'assets/terminal.svg',effect:'float',hotspot:null});selected=id;placing=false;persist();render();toast('Panel created.');});
 $('#deleteBtn').addEventListener('click',()=>{if(project.panels.length===1)return;remember('Panel deleted');const index=project.panels.findIndex(p=>p.id===selected);project.panels.splice(index,1);project.panels.forEach(p=>{if(p.hotspot?.target===selected)p.hotspot=null;});selected=project.panels[Math.max(0,index-1)].id;persist();render();});
@@ -142,6 +143,8 @@ function renderStoryMap(){
   try{graph=storyGraph(project);}catch(error){$('#storyMapMeta').textContent='Route map unavailable: '+error.message;$('#storyMapSvg').innerHTML='';return;}
   const {nodes,edges,rows,maxLanes,audit}=graph;
   $('#storyMapMeta').textContent=`${nodes.length} boxes · ${edges.length} routes · ${audit.broken} unresolved · ${audit.unreachable} unreachable · ${audit.endings} endings`;
+  const issues=$('#storyMapIssues');
+  if(issues){issues.replaceChildren(...auditProject(project).broken.map(b=>{const li=document.createElement('li');const text=document.createElement('span');text.textContent='"'+b.label+'" in "'+b.from+'" points to a passage that is not in the story ('+String(b.target).replace(/^missing:/,'')+'). ';const btn=document.createElement('button');btn.type='button';btn.className='btn ghost';btn.textContent='Open passage';btn.dataset.openPanel=b.panelId;li.append(text,btn);return li;}));}
   const W=Math.max(260,maxLanes*COL_W+PAD*2),H=Math.max(120,rows*ROW_H+PAD*2);
   const pos=new Map();
   const rowSizes=new Map();
