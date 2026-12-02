@@ -224,6 +224,47 @@ function renderAudit() {
   document.getElementById('storyAudit').innerHTML = `<h3>Preservation report</h3>${preservationHtml}${excludedHtml}${project.compatibility ? '<p class="warning">' + 'Imported from '+escapeHtml(project.compatibility.format||'interactive fiction')+'. '+(project.compatibility.status === 'review-required' ? 'Static adaptation with source compatibility limits. Original behavior is not fully restored.' : 'Static-link subset imported. This is not a claim of full runtime compatibility.')+' '+taggedPassages+' passage(s) retain source tags.' + '</p>' : ''}<p>${escapeHtml(project.provenance || 'Original editor project')} · ${report.passageCount} passages · ${report.endings.length} endings</p><p class="${report.broken.length ? 'warning' : ''}">${report.broken.length} broken links · ${report.unreachable.length} unreachable passages</p>${report.omittedLinks && report.omittedLinks.length ? '<p>' + report.omittedLinks.length + ' links lead to passages deliberately omitted from this excerpt.</p>' : ''}${warningsHtml(project.warnings || [])}<details><summary>Inspect story routes</summary><ol>${lines}</ol></details><button class="btn ghost" id="downloadPreservation">Download restoration report</button>`;
   document.getElementById('downloadPreservation').addEventListener('click',()=>download('panelmancer-restoration-report.json',{schema:'panelmancer-restoration-report-v1',title:project.title,provenance:project.provenance,sourceNotes:project.sourceNotes||'',compatibility:project.compatibility||null,warnings:project.warnings||[],routes:report}));
 }
+function showRestorationSummary() {
+  const report = auditProject(project);
+  const preservation = project.compatibility?.preservation;
+  const dialog = document.getElementById('restorationSummary');
+  const statsDiv = document.getElementById('restorationStats');
+  if (!dialog || !statsDiv || !preservation) return;
+
+  // Build restoration stats summary
+  const stats = [
+    {label: 'Passages', value: preservation.restoredPassages, total: preservation.sourcePassages},
+    {label: 'Links', value: preservation.preservedLinks, total: preservation.sourceStaticLinks},
+    {label: 'Broken', value: report.broken.length, warning: report.broken.length > 0},
+    {label: 'Route status', value: report.broken.length === 0 ? 'Ready' : 'Needs repair', warning: report.broken.length > 0}
+  ];
+
+  statsDiv.innerHTML = '<div class="restoration-stats">' + stats.map(s => {
+    const content = s.total ? `<strong>${s.value}</strong> <span>of ${s.total} ${s.label.toLowerCase()}</span>` : `<strong${s.warning ? ' style="color:#a8430f"' : ''}>${s.value}</strong> <span>${s.label}</span>`;
+    return `<div class="restoration-stat">${content}</div>`;
+  }).join('') + '</div>';
+
+  // Set up buttons
+  const reviewBtn = dialog.querySelector('#restorationReviewBtn');
+  const closeBtn = dialog.querySelector('#restorationCloseBtn');
+  if (reviewBtn) {
+    reviewBtn.onclick = () => {
+      dialog.close();
+      document.getElementById('storyAudit').scrollIntoView({behavior: 'smooth'});
+    };
+  }
+  if (closeBtn) {
+    closeBtn.onclick = () => dialog.close();
+  }
+
+  // Show dialog and announce
+  dialog.showModal();
+  if (report.broken.length === 0) {
+    dialog.setAttribute('aria-label', 'Story restored successfully with all routes valid');
+  } else {
+    dialog.setAttribute('aria-label', `Story restored with ${report.broken.length} broken link${report.broken.length === 1 ? '' : 's'} needing repair`);
+  }
+}
 async function useTwine(html, sourceInfo = null) {
   const compatibility = inspectTwine1(html);
   if (compatibility.status === 'review-required' && !window.confirm('This will be a static adaptation, not a faithful runtime restoration.\n\n' + compatibility.issues.join('\n\n') + '\n\nContinue with a static copy? Cancel keeps your current project unchanged.')) return;
@@ -231,7 +272,7 @@ async function useTwine(html, sourceInfo = null) {
   if (next.compatibility && globalThis.crypto?.subtle) { try { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(html)); next.compatibility.sourceSha256 = [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join(''); } catch {} }
   remember('Twine story imported');
   project = next; originalSource = sourceInfo; selected = project.panels[0].id; mode = 'edit'; placing = false;
-  persist(); render(); toast('Twine 1 passages revived. Review the preservation report.');
+  persist(); render(); showRestorationSummary();
 }
 document.getElementById('twineFile').addEventListener('change', async e => {
   try { const file = e.target.files[0]; if (!file) return; if (file.size > 2_000_000) throw new Error('Maximum 2 MB.'); const sourceText=await file.text();await useTwine(sourceText,{name:file.name,mime:file.type||'text/html',content:sourceText}); }

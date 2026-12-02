@@ -19,3 +19,9 @@ body,.shell{background:#f4f5f6;color:#20282d}.topbar{background:#ffffffde;backdr
 
 /* Unresolved choices list in the route map */
 .map-issues{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px}.map-issues:empty{display:none}.map-issues li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;padding:8px 10px;border:1px solid #e0b4ae;border-radius:10px;background:#fff6f5}
+
+/* Restoration summary dialog */
+dialog.restoration-dialog{padding:0;border:none;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,0.15)}
+dialog.restoration-dialog::backdrop{background:rgba(0,0,0,0.3);backdrop-filter:blur(2px)}
+.restoration-content{padding:24px;min-width:300px;max-width:420px}.restoration-content h2{margin:0 0 16px;font-size:20px;color:#20282d}.restoration-stats{display:grid;gap:12px;margin:16px 0}.restoration-stat{display:flex;align-items:baseline;gap:8px;font-size:13px}.restoration-stat strong{font-weight:600;color:#c94b21;font-size:15px}.restoration-stat span{color:#5b6972}.restoration-actions{display:flex;gap:8px;margin-top:20px;justify-content:flex-end}
+.restoration-actions .btn{flex:0 0 auto}

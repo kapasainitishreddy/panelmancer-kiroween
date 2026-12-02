@@ -8,11 +8,6 @@ Classic interactive-story files can be difficult to use on modern mobile devices
 
 **The category connection is technological, not just thematic:** the **Legacy Studio** imports a bounded, documented subset of old *Twine 1* HTML and `::` card-stack scripts, preserves static branches, audits links and exports a working modern interactive reader. **Rebirth Studio** extends the concept to evidence-linked storyboards for printed source material. Old books alone are not obsolete technology; organizer approval of this category interpretation is not yet confirmed.
 
-## Before and after (real file, real phone width)
-![Dead Soul (2013) at 390 px: the original page, then Panelmancer's import and live reader](docs/before-after.png)
-
-Left: the unchanged story page of *Dead Soul* (2013) by Ms. Tea, opened at phone width. The story is licensed CC BY 3.0 (see ATTRIBUTION.md; one third-party contact email was removed from a template comment). Middle and right: the same file imported into Panelmancer, with 17 passages as panels, the link audit and a touch reader. The reader art is Panelmancer's own generated placeholder scenery, not from the story. Six passages contain macros that are not restored, and the import asks for consent before it replaces your project.
-
 ## What is claimed, and the evidence
 | Claim | Evidence | Limit |
 |---|---|---|
