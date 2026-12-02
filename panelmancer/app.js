@@ -1,4 +1,4 @@
-import {undoable,busy} from '../shared/product-ui/interactions.js';
+import {undoable,busy,reducedMotion} from '../shared/product-ui/interactions.js';
 import { $, $$, escapeHtml, load, save, download, toast } from '../shared/common.js';
 import { KEY, demo, validateProject, parseLegacyScript, auditProject, storyGraph, MAX_PANELS, addLink, updateLink, removeLink, repairLink, restoreLink, repairedLinks } from './model.js';
 import {bestiary} from '../shared/bestiary.js';
@@ -45,16 +45,25 @@ function renderSourceView(p){
   const ul = document.createElement('ul');
   (p.links || []).forEach((l, idx) => { const li = document.createElement('li'); const t = String(l.target).startsWith('missing:') ? 'MISSING in the source: ' + String(l.target).slice(8) : (project.panels.find(x => x.id === l.target)?.title || l.target); li.textContent = l.label + ' → ' + t;
     if (String(l.target).startsWith('missing:')) {
-      const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Repair target for ' + l.label);
+      const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Repair target for ' + l.label); sel.dataset.linkIndex = idx;
       project.panels.forEach(x => { const o = document.createElement('option'); o.value = x.id; o.textContent = x.title; sel.append(o); });
       const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn secondary'; btn.textContent = 'Repair link';
-      btn.addEventListener('click', () => { remember('Link repaired'); try { repairLink(project, p.id, idx, sel.value); persist(); render(); toast('Link repaired. Undo restores the original.'); } catch (err) { toast(err.message); } });
+      btn.addEventListener('click', () => { remember('Link repaired'); try { repairLink(project, p.id, idx, sel.value); persist(); render(); toast('Link repaired. Undo restores the original.'); $('#sourceView [data-check-read="' + idx + '"]')?.focus(); } catch (err) { toast(err.message); } });
       li.append(' ', sel, ' ', btn);
     } else if (l.repair?.from) {
       li.textContent += ' (repaired from missing "' + l.repair.from.slice(8) + '")';
       const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn secondary'; btn.textContent = 'Restore original';
-      btn.addEventListener('click', () => { remember('Link restored'); try { restoreLink(project, p.id, idx); persist(); render(); } catch (err) { toast(err.message); } });
-      li.append(' ', btn);
+      btn.addEventListener('click', () => { remember('Link restored'); try { restoreLink(project, p.id, idx); persist(); render(); toast('Original missing target restored.'); $('#sourceView [data-link-index="' + idx + '"]')?.focus(); } catch (err) { toast(err.message); } });
+      const check = document.createElement('button'); check.type = 'button'; check.className = 'btn ghost'; check.textContent = 'Check in Read mode'; check.dataset.checkRead = idx;
+      check.setAttribute('aria-label', 'Check repaired choice "' + l.label + '" in Read mode');
+      check.addEventListener('click', () => {
+        mode = 'read'; selected = p.id; placing = false; render();
+        const section = document.getElementById('panel-' + p.id);
+        const choice = [...(section?.querySelectorAll('[data-jump]') || [])].find(b => b.dataset.jump === l.target && Number(b.dataset.linkIndex) === idx);
+        section?.scrollIntoView({block:'start',behavior:reducedMotion()?'auto':'smooth'});
+        choice?.focus({preventScroll:true});
+      });
+      li.append(' ', btn, ' ', check);
     }
     ul.append(li); });
   if (!ul.children.length) { const li = document.createElement('li'); li.textContent = 'No literal links in this passage.'; ul.append(li); }
@@ -93,9 +102,9 @@ function render() {
     const section = document.getElementById('panel-' + x.id);
     if (!x.links?.length || !section) continue;
     const choices = document.createElement('div'); choices.className = 'branch-choices';
-    for (const link of x.links) {
+    for (const [linkIndex, link] of x.links.entries()) {
       const button = document.createElement('button'); button.type = 'button'; button.textContent = link.label;
-      button.dataset.jump = link.target; button.disabled = !project.panels.some(p => p.id === link.target);
+      button.dataset.jump = link.target; button.dataset.linkIndex = linkIndex; button.disabled = !project.panels.some(p => p.id === link.target);
       choices.append(button);
     }
     section.append(choices);
@@ -109,7 +118,20 @@ $('#panelEffect').addEventListener('change',e=>{panel().effect=e.target.value;pe
 $('#hotspotLabel').addEventListener('input',e=>{if(panel().hotspot){panel().hotspot.label=e.target.value;persist();const lbl=$('.hotspot-label');if(lbl)lbl.textContent=e.target.value;}});
 $('#targetPanel').addEventListener('change',e=>{const value=e.target.value;panel().hotspot=value?{x:panel().hotspot?.x??55,y:panel().hotspot?.y??35,label:panel().hotspot?.label||'Touch to continue',target:value}:null;persist();render();});
 $('#panelFilter').addEventListener('input',e=>{panelFilter=e.target.value;render();});
-$('#storyMapIssues')?.addEventListener('click',e=>{const b=e.target.closest('[data-open-panel]');if(!b)return;selected=b.dataset.openPanel;placing=false;render();});
+$('#storyMapIssues')?.addEventListener('click',e=>{
+  const b=e.target.closest('[data-open-panel]');if(!b)return;
+  selected=b.dataset.openPanel;placing=false;mode='edit';render();
+  const source=$('#sourceView');
+  if(source&&!source.hidden){
+    source.open=true;
+    const index=b.dataset.linkIndex;
+    const control=index===undefined?null:[...source.querySelectorAll('[data-link-index]')].find(el=>el.dataset.linkIndex===index);
+    (control||source.querySelector('summary'))?.focus({preventScroll:true});
+    source.scrollIntoView({block:'center',behavior:reducedMotion()?'auto':'smooth'});
+  }else{
+    $('#panelTitle')?.focus();
+  }
+});
 $('#panelList').addEventListener('click',e=>{const item=e.target.closest('[data-select]');if(!item)return;selected=item.dataset.select;placing=false;playCue('flip');render();});
 $('#addPanelBtn').addEventListener('click',()=>{if(project.panels.length>=MAX_PANELS)return toast(`Resource guard: maximum ${MAX_PANELS} panels.`);const id='p'+Math.random().toString(36).slice(2,10);project.panels.push({id,title:'New discovery',text:'Describe what happens next...',image:'assets/terminal.svg',effect:'float',hotspot:null});selected=id;placing=false;persist();render();toast('Panel created.');});
 $('#deleteBtn').addEventListener('click',()=>{if(project.panels.length===1)return;remember('Panel deleted');const index=project.panels.findIndex(p=>p.id===selected);project.panels.splice(index,1);project.panels.forEach(p=>{if(p.hotspot?.target===selected)p.hotspot=null;});selected=project.panels[Math.max(0,index-1)].id;persist();render();});
@@ -144,7 +166,7 @@ function renderStoryMap(){
   const {nodes,edges,rows,maxLanes,audit}=graph;
   $('#storyMapMeta').textContent=`${nodes.length} boxes · ${edges.length} routes · ${audit.broken} unresolved · ${audit.unreachable} unreachable · ${audit.endings} endings`;
   const issues=$('#storyMapIssues');
-  if(issues){issues.replaceChildren(...auditProject(project).broken.map(b=>{const li=document.createElement('li');const text=document.createElement('span');text.textContent='"'+b.label+'" in "'+b.from+'" points to a passage that is not in the story ('+String(b.target).replace(/^missing:/,'')+'). ';const btn=document.createElement('button');btn.type='button';btn.className='btn ghost';btn.textContent='Open passage';btn.dataset.openPanel=b.panelId;li.append(text,btn);return li;}));}
+  if(issues){issues.replaceChildren(...auditProject(project).broken.map(b=>{const li=document.createElement('li');const text=document.createElement('span');text.textContent='"'+b.label+'" in "'+b.from+'" points to a passage that is not in the story ('+String(b.target).replace(/^missing:/,'')+'). ';const btn=document.createElement('button');btn.type='button';btn.className='btn ghost';btn.textContent='Open passage';btn.dataset.openPanel=b.panelId;if(Number.isInteger(b.linkIndex))btn.dataset.linkIndex=b.linkIndex;li.append(text,btn);return li;}));}
   const W=Math.max(260,maxLanes*COL_W+PAD*2),H=Math.max(120,rows*ROW_H+PAD*2);
   const pos=new Map();
   const rowSizes=new Map();
@@ -218,11 +240,19 @@ function renderAudit() {
   const lines = project.panels.map(p => `<li>${escapeHtml(p.title)} → ${(p.links || []).map(l => escapeHtml(l.label) + ': ' + escapeHtml(project.panels.find(x => x.id === l.target)?.title || l.target)).join('; ') || (p.hotspot ? 'touch hotspot' : 'ending')}${p.tags?.length ? '<small>Tags: '+p.tags.map(escapeHtml).join(', ')+'</small>' : ''}</li>`).join('');
   const preservation = project.compatibility?.preservation;
   const excluded = project.compatibility?.excludedPassageMetadata || [];
+  const repairs = repairedLinks(project);
+  const repairsHtml = repairs.length ? `<details class="preservation-diff" open><summary>Reviewer repairs (${repairs.length})</summary><ul>${repairs.map(r=>`<li>${escapeHtml(r.label)}: missing “${escapeHtml(r.from)}” → ${escapeHtml(project.panels.find(p=>p.id===r.to)?.title||r.to)}</li>`).join('')}</ul><p>These are reviewer choices, not links present in the source. Restore original in the source view to reverse one.</p></details>` : '';
   const excludedHtml = excluded.length ? `<details class="preservation-diff"><summary>Excluded source passages (${excluded.length})</summary><ul>${excluded.map(item=>`<li><strong>${escapeHtml(item.title)}</strong> · ${escapeHtml(item.reason)}${item.tags?.length ? ' · tags: '+item.tags.map(escapeHtml).join(', ') : ''}</li>`).join('')}</ul><p>These records are not rendered as reader panels. Their source bytes remain in the original file or preservation archive when that file is attached.</p></details>` : '';
   const preservationHtml = preservation ? `<section class="preservation-diff"><h4>Original → restored graph</h4><p>${preservation.preservedLinks} / ${preservation.sourceStaticLinks} supported static links preserved · ${preservation.restoredPassages} / ${preservation.sourcePassages} passages restored</p><p class="${preservation.exactStaticGraph?'':'warning'}">${preservation.exactStaticGraph?'Static graph matches the supported source links.':'Differences need review before sharing.'}</p>${preservation.omittedPassages.length?'<p>Omitted: '+preservation.omittedPassages.map(escapeHtml).join(', ')+'</p>':''}${preservation.unresolvedSourceLinks.length?'<p>Unresolved source links: '+preservation.unresolvedSourceLinks.length+'</p>':''}${preservation.missingLinks.length?'<p>Missing restored links: '+preservation.missingLinks.length+'</p>':''}${preservation.addedOrChangedLinks.length?'<p>Added or changed links: '+preservation.addedOrChangedLinks.length+'</p>':''}${preservation.macroPassagesNotExecuted.length?'<p>Macros not executed: '+preservation.macroPassagesNotExecuted.map(escapeHtml).join(', ')+'</p>':''}</section>` : '';
 
-  document.getElementById('storyAudit').innerHTML = `<h3>Preservation report</h3>${preservationHtml}${excludedHtml}${project.compatibility ? '<p class="warning">' + 'Imported from '+escapeHtml(project.compatibility.format||'interactive fiction')+'. '+(project.compatibility.status === 'review-required' ? 'Static adaptation with source compatibility limits. Original behavior is not fully restored.' : 'Static-link subset imported. This is not a claim of full runtime compatibility.')+' '+taggedPassages+' passage(s) retain source tags.' + '</p>' : ''}<p>${escapeHtml(project.provenance || 'Original editor project')} · ${report.passageCount} passages · ${report.endings.length} endings</p><p class="${report.broken.length ? 'warning' : ''}">${report.broken.length} broken links · ${report.unreachable.length} unreachable passages</p>${report.omittedLinks && report.omittedLinks.length ? '<p>' + report.omittedLinks.length + ' links lead to passages deliberately omitted from this excerpt.</p>' : ''}${warningsHtml(project.warnings || [])}<details><summary>Inspect story routes</summary><ol>${lines}</ol></details><button class="btn ghost" id="downloadPreservation">Download restoration report</button>`;
+  document.getElementById('storyAudit').innerHTML = `<h3>Preservation report</h3>${preservationHtml}${excludedHtml}${repairsHtml}${project.compatibility ? '<p class="warning">' + 'Imported from '+escapeHtml(project.compatibility.format||'interactive fiction')+'. '+(project.compatibility.status === 'review-required' ? 'Static adaptation with source compatibility limits. Original behavior is not fully restored.' : 'Static-link subset imported. This is not a claim of full runtime compatibility.')+' '+taggedPassages+' passage(s) retain source tags.' + '</p>' : ''}<p>${escapeHtml(project.provenance || 'Original editor project')} · ${report.passageCount} passages · ${report.endings.length} endings</p><p class="${report.broken.length ? 'warning' : ''}">${report.broken.length} broken links · ${report.unreachable.length} unreachable passages</p>${report.omittedLinks && report.omittedLinks.length ? '<p>' + report.omittedLinks.length + ' links lead to passages deliberately omitted from this excerpt.</p>' : ''}${warningsHtml(project.warnings || [])}<details><summary>Inspect story routes</summary><ol>${lines}</ol></details>${report.broken.length ? '<button class="btn secondary" id="showRouteIssues">Show route issues</button>' : ''}<button class="btn ghost" id="downloadPreservation">Download restoration report</button>`;
   document.getElementById('downloadPreservation').addEventListener('click',()=>download('panelmancer-restoration-report.json',{schema:'panelmancer-restoration-report-v1',title:project.title,provenance:project.provenance,sourceNotes:project.sourceNotes||'',compatibility:project.compatibility||null,warnings:project.warnings||[],routes:report}));
+  document.getElementById('showRouteIssues')?.addEventListener('click',()=>{
+    mapOpen=true;renderStoryMap();
+    const first=$('#storyMapIssues button');
+    (first||$('#storyMap')).scrollIntoView({block:'center',behavior:reducedMotion()?'auto':'smooth'});
+    first?.focus({preventScroll:true});
+  });
 }
 function showRestorationSummary() {
   const report = auditProject(project);
@@ -233,17 +263,20 @@ function showRestorationSummary() {
   if (!dialog || !statsDiv || !preservation) return;
 
   // Build restoration stats summary
+  const sourceGaps = preservation.unresolvedSourceLinks.length;
   const stats = [
     {label: 'Passages', value: preservation.restoredPassages, total: preservation.sourcePassages},
-    {label: 'Links', value: preservation.preservedLinks, total: preservation.sourceStaticLinks},
-    {label: 'Broken', value: report.broken.length, warning: report.broken.length > 0},
+    {label: 'Supported links', value: preservation.preservedLinks, total: preservation.sourceStaticLinks},
+    {label: 'Source gaps', value: sourceGaps, warning: sourceGaps > 0},
     {label: 'Route status', value: report.broken.length === 0 ? 'Ready' : 'Needs repair', warning: report.broken.length > 0}
   ];
 
   statsDiv.innerHTML = '<div class="restoration-stats">' + stats.map(s => {
-    const content = s.total ? `<strong>${s.value}</strong> <span>of ${s.total} ${s.label.toLowerCase()}</span>` : `<strong${s.warning ? ' style="color:#a8430f"' : ''}>${s.value}</strong> <span>${s.label}</span>`;
+    const content = s.total !== undefined ? `<strong>${s.value}</strong> <span>of ${s.total} ${s.label.toLowerCase()}</span>` : `<strong${s.warning ? ' style="color:#a8430f"' : ''}>${s.value}</strong> <span>${s.label}</span>`;
     return `<div class="restoration-stat">${content}</div>`;
   }).join('') + '</div>';
+  const limits = dialog.querySelector('#restorationLimits');
+  if (limits) limits.textContent = 'Static copy: literal links only; macros, scripts, original styling and embedded media are not restored.' + (sourceGaps ? ' A source gap must be repaired before that route works.' : '');
 
   // Set up buttons
   const reviewBtn = dialog.querySelector('#restorationReviewBtn');
@@ -289,6 +322,20 @@ document.getElementById('twineFile').addEventListener('change', async e => {
 document.getElementById('twineDemo').addEventListener('click', async () => {
   try { const response = await fetch('assets/twine1-demo.html'); if (!response.ok) throw new Error('Could not load the local example.'); const sourceText=await response.text();await useTwine(sourceText,{name:'twine1-demo.html',mime:'text/html',content:sourceText}); }
   catch (error) { toast(error.message); }
+});
+// New original practice sample: one intentional source gap for reversible repair.
+const PRACTICE_NOTE = 'Provenance: The Lighthouse Ledger is an original practice sample written for Panelmancer (2026), not a historical or recovered work. Its "Follow the missing page" choice intentionally points to the absent passage "Margin" so you can practise a reversible repair. Retarget it to any existing passage; the original target is kept in the repair record and can be restored.';
+document.getElementById('twinePractice').addEventListener('click', async () => {
+  try {
+    const response = await fetch('assets/twine1-repair-practice.html');
+    if (!response.ok) throw new Error('Could not load the local practice sample.');
+    const sourceText = await response.text();
+    await useTwine(sourceText, {name:'twine1-repair-practice.html', mime:'text/html', content:sourceText});
+    if (originalSource?.name === 'twine1-repair-practice.html' && project?.sourceNotes && !project.sourceNotes.includes(PRACTICE_NOTE)) {
+      project.sourceNotes = (project.sourceNotes + '\n\n' + PRACTICE_NOTE).slice(0, 6000);
+      persist(); render();
+    }
+  } catch (error) { toast(error.message); }
 });
 // Bundled genuine historical narrative: Dead Soul (2013) by Ms. Tea, CC BY 3.0.
 // Bytes are the original from https://github.com/mistydemeo/deadsoul with two edits (a personal email address and the excluded timedinsert script passage removed; see ATTRIBUTION). The

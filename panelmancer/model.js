@@ -270,10 +270,13 @@ export function preservationDiff(sourcePassages, project) {
 export function auditProject(project) {
   const ids = new Set(project.panels.map(p => p.id)), reached = new Set(), broken = [], omittedLinks = [];
   const omittedTargets = new Set((project.excerpt && project.excerpt.omittedTargets) || []);
-  const edges = panel => [...(panel.links || []), ...(panel.hotspot ? [panel.hotspot] : [])];
-  for (const panel of project.panels) for (const link of edges(panel)) {
+  const edges = panel => [
+    ...(panel.links || []).map((link, index) => ({link, linkIndex:index})),
+    ...(panel.hotspot ? [{link:panel.hotspot, linkIndex:-1}] : [])
+  ];
+  for (const panel of project.panels) for (const {link, linkIndex} of edges(panel)) {
     if (!ids.has(link.target)) {
-      const entry = { from: panel.title, label: link.label, target: link.target, panelId: panel.id };
+      const entry = { from: panel.title, label: link.label, target: link.target, panelId: panel.id, ...(linkIndex >= 0 ? {linkIndex} : {}) };
       const missingTitle = String(link.target).startsWith('missing:') ? String(link.target).slice(8) : null;
       if (missingTitle && omittedTargets.has(missingTitle)) omittedLinks.push(entry); else broken.push(entry);
     }
@@ -281,7 +284,7 @@ export function auditProject(project) {
   const walk = id => {
     if (reached.has(id)) return;
     const panel = project.panels.find(p => p.id === id); if (!panel) return;
-    reached.add(id); edges(panel).forEach(link => walk(link.target));
+    reached.add(id); edges(panel).forEach(({link}) => walk(link.target));
   };
   walk(project.panels[0]?.id);
   return { broken, omittedLinks, unreachable: project.panels.filter(p => !reached.has(p.id)).map(p => p.title), endings: project.panels.filter(p => !edges(p).length).map(p => p.title), passageCount: project.panels.length };
