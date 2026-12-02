@@ -1,5 +1,21 @@
 # How Panelmancer used Kiro
 
+## Twee export fidelity refinement · December 2, 2026
+
+One evidence-based judge-focused refinement loop on the verified `feat/twee3-roundtrip-export` branch. Kiro Web with Amazon Ergo inspected the category spec, the new exporter, its tests and the committed diff, then reproduced one real export-fidelity defect before changing code.
+
+**Reproduced gap.** For Twee 3 and Twine 2 imports, `compatibility.sourceView` already holds the plain passage text that `fromPassages` consumed. The exporter cleaned that text again as if it were a raw Twine 1 tiddler. Any passage containing macro or HTML markup therefore failed the exact-placement comparison and fell back to the safe-but-lossy heuristic. With a repeated label, the fallback appended a duplicate link line: a Twee passage `<<if $x>>fire<<endif>> You see fire. [[fire->Next]]` exported as `... You see fire. fire` plus a separate `[[fire->Next]]` line instead of restoring the link at its original position.
+
+**Exact change.** `panelmancer/twee.js` now chooses source text by compatibility schema: `twine1-static-review-v1` raw text is still cleaned like the importer; `story-preservation-review-v1` raw text is used directly because it is already plain. The link-placement and comparison logic is otherwise unchanged. No new dependency, feature surface, or UI change.
+
+**Regression coverage.** `tests/panelmancer-twee-export.test.mjs` adds two tests: a Twee 3 macro passage with a repeated label and a Twine 2 macro/HTML passage with a repeated label. Both assert the link is restored inline exactly once, no duplicate link line is appended, and the story round-trips through `importTwee3` unchanged.
+
+**Verification.** `npm test` passes 130/130 (128 previous + 2 new), `npm run build` succeeds, `node --check panelmancer/twee.js` passes, and the local smoke server returns 200 for `/panelmancer/` and `/panelmancer/twee.js` with the export button present. The reproduction now exports `<<if $x>>fire<<endif>> You see fire. [[fire->Next]]` in place.
+
+**Commit.** Code fix `9a3f551` on `feat/twee3-roundtrip-export` (the docs entry is a separate commit on the same branch). No push, publish, deploy, submit, purchase, external model or new runtime dependency.
+
+**Honest Kiro credit estimate.** This was one small, focused refinement rather than the earlier full feature pass. I estimate low single-digit bonus credits (roughly 1–4), but the account meter is not observable from this sandbox and lags, so this is an estimate, not actual burn. Previously verified category use was 23.29; even the top of this estimate leaves total use far below the 776.71 additional headroom under the 800 ceiling.
+
 ## Twee 3 round-trip export · December 2, 2026
 
 Kiro Web with Amazon Ergo added the missing return path to the living Twine ecosystem: **Export Twee 3**. Panelmancer could already preserve a restoration (JSON, BagIt) and make it readable (offline HTML); it could not give the story back as editable source. The new `panelmancer/twee.js` writes StoryTitle, StoryData (deterministic IFID, Harlowe, opening passage), passage tags and metadata, literal links and a private `Twine.private` notes passage with provenance, source notes, repairs and compatibility limits. It is original code written against the public Twee 3 specification; no Twine runtime or parser code was copied and no network dependency was added.
