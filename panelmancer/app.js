@@ -229,6 +229,7 @@ function showRestorationSummary() {
   const preservation = project.compatibility?.preservation;
   const dialog = document.getElementById('restorationSummary');
   const statsDiv = document.getElementById('restorationStats');
+  const auditSection = document.getElementById('storyAudit');
   if (!dialog || !statsDiv || !preservation) return;
 
   // Build restoration stats summary
@@ -250,20 +251,27 @@ function showRestorationSummary() {
   if (reviewBtn) {
     reviewBtn.onclick = () => {
       dialog.close();
-      document.getElementById('storyAudit').scrollIntoView({behavior: 'smooth'});
+      // Transfer focus to audit section and scroll
+      if (auditSection) {
+        auditSection.setAttribute('tabindex', '-1');
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        auditSection.scrollIntoView({behavior: prefersReducedMotion ? 'auto' : 'smooth'});
+        auditSection.focus();
+      }
     };
   }
   if (closeBtn) {
     closeBtn.onclick = () => dialog.close();
   }
 
-  // Show dialog and announce
+  // Set modal accessible name before showing
+  const accessibleLabel = report.broken.length === 0
+    ? `Story restored successfully: ${preservation.restoredPassages} of ${preservation.sourcePassages} passages, ${preservation.preservedLinks} of ${preservation.sourceStaticLinks} supported links`
+    : `Story restored with ${report.broken.length} broken link${report.broken.length === 1 ? '' : 's'} needing repair`;
+  dialog.setAttribute('aria-label', accessibleLabel);
+
+  // Show dialog with focus
   dialog.showModal();
-  if (report.broken.length === 0) {
-    dialog.setAttribute('aria-label', 'Story restored successfully with all routes valid');
-  } else {
-    dialog.setAttribute('aria-label', `Story restored with ${report.broken.length} broken link${report.broken.length === 1 ? '' : 's'} needing repair`);
-  }
 }
 async function useTwine(html, sourceInfo = null) {
   const compatibility = inspectTwine1(html);

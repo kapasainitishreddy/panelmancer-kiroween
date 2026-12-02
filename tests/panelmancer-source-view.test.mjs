@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { validateProject } from '../panelmancer/model.js';
-const app = readFileSync(new URL('../panelmancer/app.js', import.meta.url), 'utf8');
+const app = readFileSync(new URL('../panelmancer/app.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const base = () => ({ title: 'T', panels: [{ id: 'a', title: 'Edited title', sourceTitle: 'Start', text: 'x', links: [] }],
   compatibility: { schema: 'twine1-static-review-v1', sourceView: [{ title: 'Start', raw: '<<set $x to 1>> hi', macros: true, dynamic: 'yes' }] } });
 test('source view survives validation; sourceTitle links panel to entry', () => {
