@@ -41,6 +41,29 @@ test('Twee 3 demo round-trips passages, tags, metadata, text and links', () => {
   assert.equal(round.compatibility.preservation.exactStaticGraph, true);
 });
 
+test('Twee 3 macro text keeps exact link placement instead of appending a duplicate', () => {
+  const source = ':: StoryTitle\nMacro Links\n\n:: Start\n<<if $x>>fire<<endif>> You see fire. [[fire->Next]]\n\n:: Next\nThe end.';
+  const project = importTwee3(source);
+  const result = exportTwee3(project);
+  const block = result.twee.slice(result.twee.indexOf(':: Start'), result.twee.indexOf(':: Next'));
+  assert.match(block, /<<if \$x>>fire<<endif>> You see fire\. \[\[fire->Next\]\]/);
+  assert.doesNotMatch(block, /fire\n\n\[\[fire->Next\]\]/, 'no duplicate link line is appended');
+  assertSameStory(importTwee3(result.twee), project, 'Twee 3 macro link placement');
+});
+
+test('Twine 2 macro/HTML passages keep exact link placement', () => {
+  const html = read('twine2-demo.html').replace(
+    'The clock &amp; bell has stopped. Caf&#233; lights flicker. [[Find the key->Key]]',
+    'The clock &amp; bell. <<if $x>>fire<<else>>ice<</if>> You see fire. [[fire->Key]]'
+  );
+  const project = importTwine2HTML(html);
+  const result = exportTwee3(project);
+  const block = result.twee.slice(result.twee.indexOf(':: Start'), result.twee.indexOf(':: Key'));
+  assert.match(block, /<<if \$x>>fire<<else>>ice<<\/if>> You see fire\. \[\[fire->Key\]\]/);
+  assert.doesNotMatch(block, /fire\n\n\[\[fire->Key\]\]/, 'no duplicate link line is appended');
+  assertSameStory(importTwee3(result.twee), project, 'Twine 2 macro link placement');
+});
+
 test('Twine 2 static graph round-trips and the export reports dynamic text', () => {
   const project = importTwine2HTML(read('twine2-demo.html'));
   const result = exportTwee3(project);

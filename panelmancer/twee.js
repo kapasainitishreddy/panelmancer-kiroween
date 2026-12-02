@@ -116,13 +116,21 @@ function placeImportedLinks(project, panel, markups) {
   if (!Array.isArray(entries) || !panel.sourceTitle) return null;
   const entry = entries.find(item => item.title === panel.sourceTitle);
   if (!entry) return null;
-  const cleaned = cleanPassageText(entry.raw).text;
-  const onlyLinks = !/[\p{L}\p{N}]/u.test(cleaned.replace(/\[\[([^\]]+)\]\]/g, ''));
-  const expected = onlyLinks ? '' : stripLinkTokens(cleaned).trim();
+  // Twine 1 sourceView holds the raw tiddler text, which the importer cleans
+  // of macros/HTML before building the panel. Twee and Twine 2 sourceView is
+  // already the plain passage text fromPassages consumed, so cleaning it again
+  // would remove macro tokens the panel still contains and force the lossy
+  // fallback for exactly the passages that carry behavior.
+  const raw = String(entry.raw ?? '');
+  const sourceText = project.compatibility?.schema === 'twine1-static-review-v1'
+    ? cleanPassageText(raw).text
+    : raw;
+  const onlyLinks = !/[\p{L}\p{N}]/u.test(sourceText.replace(/\[\[([^\]]+)\]\]/g, ''));
+  const expected = onlyLinks ? '' : stripLinkTokens(sourceText).trim();
   if (expected !== String(panel.text ?? '')) return null;
   let index = 0;
   let valid = true;
-  const result = cleaned.replace(/\[\[([^\]]+)\]\]/g, (token, raw) => {
+  const result = sourceText.replace(/\[\[([^\]]+)\]\]/g, (token, raw) => {
     const next = markups[index++];
     if (!next || passageLinkLabel(raw) !== next.label) { valid = false; return token; }
     return next.markup;
