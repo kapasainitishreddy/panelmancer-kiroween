@@ -22,6 +22,9 @@ Left: the unchanged story page of *Dead Soul* (2013) by Ms. Tea, opened at phone
 | Extends to source-linked storyboards for books | `rebirth/`, tests/rebirth | Secondary feature; old books alone are not obsolete technology |
 
 ## Restoration-first workflow
+
+**Judge walkthrough.** Restore *Dead Soul* with **Try a real 2013 story**, then review its 17 of 17 passages and 20 of 20 supported links. Use **Practice a broken route (new sample)** for *The Lighthouse Ledger*, an original story with one deliberately unavailable passage. Open its issue, link the choice to **Harbor**, follow the result in **Read mode**, and open the downloaded HTML. The report and reader record the original destination and the repair.
+
 1. Open `/panelmancer/` and try the historical-format example, or import an unobfuscated Twine 1 HTML file you have permission to adapt.
 2. Review the compatibility preflight. Detected macros, scripts, media, styling and dynamic-link markers require consent before a static copy replaces your current project. Cancel leaves it unchanged.
 3. Inspect the preservation report, then repair flagged routes in the editor: each panel lists its restored branch choices, unresolved targets are marked and can be retargeted, relabeled, added or removed, and the report and route map update as you edit. Download the JSON audit alongside your source file. The **Route map** button draws the branching story graph: one row per step from the opening, unresolved routes as dashed red links and boxes, unreachable panels dimmed, endings marked; selecting a box opens that panel in the editor.
@@ -84,7 +87,7 @@ Browser-native JavaScript ES modules and CSS, no backend. The two studios live u
 - Desktop Chromium, Firefox and WebKit primary workflows have recorded author-run checks. Physical phones, assistive technology, deployed static files and cross-browser offline use remain outside that proof; recorded in the internal validation records.
 
 ## Competition status
-**Private restoration-first prototype, not submitted.** One narrow Kiro-assisted literal-token recognition idea was reviewed and corrected before landing, with long-passage/link regressions. Prepared specs alone are not execution evidence, and this limited use is not proof of sufficient Kiro use. Public licensed source/root `.kiro`, working-app judge access, public YouTube demo under three minutes, accurate writeup and submission receipt remain gated.
+The entry is under private release review. Kiro Web implemented the import summary, fixed platform-sensitive test failures, and added the guided repair workflow with a repeatable sample. See `docs/KIRO_USAGE.md` in the repository for Kiro evidence and verification.
 
 Further reading: `docs/PRODUCT_POLISH_AUDIT.md`, `docs/PRODUCT_DESIGN_CONTRACT.md`, `panelmancer/rebirth/README.md`, and official rules: https://kiroween.devpost.com/rules .
 

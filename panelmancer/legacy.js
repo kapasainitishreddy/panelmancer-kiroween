@@ -102,7 +102,7 @@ export function importTwine1(html, doc = document) {
   project.warnings.push(...warnings, ...split.warnings);
   const audit = auditProject(project);
   if (audit.omittedLinks.length) project.warnings.push(`${audit.omittedLinks.length} links lead to omitted passages; they are not broken in the source story.`);
-  if (audit.broken.length) project.warnings.push(audit.broken.length + ' unresolved links need repair.');
+  if (audit.broken.length) project.warnings.push(`Imported source contained ${audit.broken.length} unresolved ${audit.broken.length === 1 ? 'link' : 'links'}.`);
   return project;
 }
 

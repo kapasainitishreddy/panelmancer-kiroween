@@ -1,5 +1,11 @@
 # How Panelmancer used Kiro
 
+## Guided restoration release pass · December 2, 2026
+
+Kiro Web with Amazon Ergo added *The Lighthouse Ledger*, an original Twine 1 practice sample with one intentional missing route. It implemented the preservation summary, the handoff to the owning passage and repair control, and the Read mode shortcut. The credited *Dead Soul* fixture stayed byte-identical. The first cloud run stalled during verification. Ergo recovered the existing edits in the same sandbox, ran `npm test` and `npm run build`, and pushed commit `a49fee5`. Kiro reported 115 passing tests and a successful build. [Kiro session](https://app.kiro.dev/session/f4480114-bd92-4ac8-97b0-71af189c8c71) · [Draft PR](https://github.com/kapasainitishreddy/panelmancer-kiroween/pull/1)
+
+Codex independently verified the Windows build and browser flow. Its review added the practice regression, paired undo with the original source attachment, added the practice story to the offline cache, and made the repair record visible in the downloaded reader. The account-wide meter rose 33.78 bonus credits during the Panelmancer-only interval. Earlier overlapping usage cannot be assigned to individual projects.
+
 Private draft for the submission's Kiro fields. Every row says what was used and what was not.
 
 | Kiro feature | Used? | How it was used | Why it mattered / evidence |
