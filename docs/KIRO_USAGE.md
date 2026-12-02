@@ -1,5 +1,17 @@
 # How Panelmancer used Kiro
 
+## Focused verification follow-up · December 2, 2026
+
+Amazon Ergo only, on exact `90fafa2f42a307bd3451ee55c6a6bec22f1d3187`. A local Chromium scratch run (reported by the user, not re-run here) showed the official Playwright script needed three precise corrections and exposed one metadata defect.
+
+- **Official browser script:** uses the built-in `#twineHistorical` flow so the curated Dead Soul credit is present; asserts the actual `Creative Commons Attribution 3.0 Unported` text instead of a raw-upload `CC BY 3.0` string; opens the exported reader with `pathToFileURL(readerPath).href`. The 17/20 stats, author assertion, repair/branch/archive checks and corruption assertions remain.
+- **Format metadata:** `inspectTwine1` now returns `format: 'Twine 1 HTML'`. Previously the live proof showed `Format: Unknown` because the field was only filled by later validation defaults. A proof regression asserts the format.
+- **No license guessing:** a regression imports the raw fixture and asserts source-recorded authorship is present while the curated Creative Commons license is absent. Arbitrary uploads are never assigned the built-in Dead Soul license.
+
+Verification: focused 19/19 and full `npm test` 151/151, `npm run build` passes, browser script syntax-checks. The local Chromium run that exercised all three workflows was the user's scratch run with these exact fixes; it was not repeated from this sandbox. This entry is part of the single follow-up commit on `feat/twee3-roundtrip-export`; the final report gives its SHA. No cloud-browser retry, push or publication.
+
+Honest estimate: this was a small focused follow-up, roughly **1–3 Kiro bonus credits**. The meter is not observable here, so this is an estimate, not actual burn.
+
 ## Three review workflows · December 2, 2026
 
 Amazon Ergo only, in the existing Kiro session, on `feat/twee3-roundtrip-export`. The starting point was verified before editing: branch `feat/twee3-roundtrip-export`, HEAD `c836b1e8769eb60161f8edef1d05be3a3d1e420d` (clean tree). Earlier commits are preserved.

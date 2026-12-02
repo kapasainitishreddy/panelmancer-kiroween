@@ -26,7 +26,7 @@ export function inspectTwine1(html, doc = document) {
   if (styled) issues.push(`${styled} passage(s) contain styling: original visual presentation is not restored.`);
   if (markup) issues.push(`${markup} passage(s) contain inline HTML markup: tags and layout are reduced to plain text in the static reader.`);
   if (dynamic) issues.push(`${dynamic} passage(s) may reference variables or dynamic links: only literal static links are supported.`);
-  return {schema:'twine1-static-review-v1', status:issues.length ? 'review-required' : 'static-subset', records:records.length, macroPassages:macros, scriptPassages:scripts, mediaPassages:media, stylePassages:styled, markupPassages:markup, dynamicPassages:dynamic, issues};
+  return {schema:'twine1-static-review-v1', format:'Twine 1 HTML', status:issues.length ? 'review-required' : 'static-subset', records:records.length, macroPassages:macros, scriptPassages:scripts, mediaPassages:media, stylePassages:styled, markupPassages:markup, dynamicPassages:dynamic, issues};
 }
 
 /** Reduce a Twine 1 passage body to readable plain prose for the static

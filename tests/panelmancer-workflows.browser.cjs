@@ -23,11 +23,11 @@ const { chromium } = require('playwright');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 
 const BASE = (process.env.PANELMANCER_BASE_URL || 'http://127.0.0.1:8080').replace(/\/$/, '');
 const TIMEOUT = Number(process.env.PANELMANCER_BROWSER_TIMEOUT || 30000);
 const HEADLESS = process.env.PANELMANCER_BROWSER_HEADLESS !== '0';
-const FIXTURES = path.join(__dirname, '..', 'panelmancer', 'assets');
 const tmp = name => path.join(os.tmpdir(), name);
 
 function assert(condition, message) {
@@ -73,7 +73,7 @@ async function run() {
   // 1. Restoration Proof: real permitted Dead Soul fixture, then a repair.
   // ---------------------------------------------------------------------
   await openApp(page);
-  await page.setInputFiles('#twineFile', path.join(FIXTURES, 'twine1-dead-soul.html'));
+  await page.click('#twineHistorical');
   await page.waitForSelector('#restorationSummary[open]');
   const summary = await page.locator('#restorationStats').textContent();
   assert(/17/.test(summary) && /20/.test(summary), 'Dead Soul summary shows 17 passages and 20 links');
@@ -89,7 +89,7 @@ async function run() {
   assert(/Round-trip changes:\s*0/.test(proofSummary), 'Twee round-trip has no changes');
   const attribution = await page.locator('.proof-attribution').textContent();
   assert(/Ms\. Tea/.test(attribution), 'proof carries the Dead Soul author attribution');
-  assert(/CC BY 3\.0/.test(attribution), 'proof carries the source license');
+  assert(/Creative Commons Attribution 3\.0 Unported/.test(attribution), 'proof carries the curated source license');
   assert(await page.locator('.proof-passage').count() === 17, 'proof lists every source passage');
   await page.click('#proofCloseBtn');
 
@@ -152,7 +152,7 @@ async function run() {
   assert(!/new Function\s*\(/.test(readerSource), 'offline reader contains no Function constructor');
 
   const offline = await context.newPage();
-  await offline.goto('file://' + readerPath, { waitUntil: 'load' });
+  await offline.goto(pathToFileURL(readerPath).href, { waitUntil: 'load' });
   await offline.waitForSelector('.behavior-panel');
   const offlineRule = offline.locator('.behavior-rule').first();
   const offlineText = await offlineRule.textContent();

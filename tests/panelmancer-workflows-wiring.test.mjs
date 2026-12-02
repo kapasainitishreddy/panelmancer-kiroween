@@ -38,6 +38,9 @@ test('local browser acceptance is documented and runnable without cloud Kiro', (
   assert.match(script, /PANELMANCER_BASE_URL/);
   assert.match(script, /chromium\.launch/);
   assert.match(script, /Dead Soul|twine1-dead-soul/);
+  assert.match(script, /#twineHistorical/);
+  assert.match(script, /Creative Commons Attribution/);
+  assert.match(script, /pathToFileURL\(readerPath\)\.href/);
   assert.match(script, /corrupted/);
   assert.match(doc, /PANELMANCER_BASE_URL=http:\/\/127\.0\.0\.1:8080/);
   assert.match(doc, /npx playwright install chromium/);

@@ -23,10 +23,20 @@ test('Dead Soul proof preserves all 17 passages and 20 source links with attribu
   assert.equal(proof.exact, true);
   assert.deepEqual(proof.counts, { preserved: 17, edited: 0, unresolved: 0, added: 0, missing: 0, roundTripChanges: 0, sourceEdges: 20 });
   assert.equal(proof.attribution.sourceSha256, 'a'.repeat(64));
+  assert.equal(proof.attribution.format, 'Twine 1 HTML');
   assert.match(proof.attribution.sourceNotes, /Ms\. Tea/);
   assert.match(proof.attribution.sourceNotes, /CC BY 3\.0/);
   assert.equal(JSON.stringify(project.compatibility.sourceGraph), snapshot, 'building the proof never mutates the source snapshot');
   assert.ok(proof.passages.every(passage => passage.status === 'preserved' && passage.roundTripStatus === 'preserved'));
+});
+
+test('raw Twine uploads keep source-recorded authorship without inferring a license', () => {
+  const project = importFixture('twine1-dead-soul.html');
+  assert.match(project.sourceNotes, /Ms\. Tea/);
+  assert.doesNotMatch(project.sourceNotes, /Creative Commons Attribution 3\.0 Unported/);
+  const proof = buildRestorationProof(project, reimportProject(project));
+  assert.equal(proof.attribution.format, 'Twine 1 HTML');
+  assert.doesNotMatch(proof.attribution.sourceNotes, /Creative Commons Attribution 3\.0 Unported/);
 });
 
 test('editing text and a link is traced as edited with exact source and restored edges', () => {
