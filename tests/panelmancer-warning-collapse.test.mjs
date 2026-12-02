@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-const src = readFileSync(new URL('../panelmancer/app.js', import.meta.url), 'utf8');
+const src = readFileSync(new URL('../panelmancer/app.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const css = readFileSync(new URL('../panelmancer/polish.css', import.meta.url), 'utf8');
 function load() {
   const m = src.match(/function warningsHtml\(list\)\{[\s\S]*?\n\}\n/);

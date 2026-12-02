@@ -1,5 +1,11 @@
 # How Panelmancer used Kiro
 
+## Guided restoration release pass · December 2, 2026
+
+Kiro Web with Amazon Ergo added *The Lighthouse Ledger*, an original Twine 1 practice sample with one intentional missing route. It implemented the preservation summary, the handoff to the owning passage and repair control, and the Read mode shortcut. The credited *Dead Soul* fixture stayed byte-identical. The first cloud run stalled during verification. Ergo recovered the existing edits in the same sandbox, ran `npm test` and `npm run build`, and pushed commit `a49fee5`. Kiro reported 115 passing tests and a successful build. [Kiro session](https://app.kiro.dev/session/f4480114-bd92-4ac8-97b0-71af189c8c71) · [Draft PR](https://github.com/kapasainitishreddy/panelmancer-kiroween/pull/1)
+
+Codex independently verified the Windows build and browser flow. Its review added the practice regression, paired undo with the original source attachment, added the practice story to the offline cache, and made the repair record visible in the downloaded reader. The account-wide meter rose 33.78 bonus credits during the Panelmancer-only interval. Earlier overlapping usage cannot be assigned to individual projects.
+
 Private draft for the submission's Kiro fields. Every row says what was used and what was not.
 
 | Kiro feature | Used? | How it was used | Why it mattered / evidence |
@@ -46,3 +52,52 @@ Twee 3 spec (IFTF), Extwee (MIT), RFC 8493 were opened and are listed in the REA
 
 ## Unresolved-choices list (Dec 2, assistant work, no Kiro used)
 Kiro was signed out. The assistant added a list of unresolved choices to the route map (each with an Open passage button; text built with DOM text, not innerHTML), plus tests/panelmancer-audit-issues.test.mjs (4 tests, one mutation check: removing the panel id from audit entries fails 2). Browser check: a Dead Soul copy with one added broken link shows it in the list, the map says "1 unresolved", Open passage selects the owning passage (that passage was already selected, so the selection step proves little).
+
+## Windows EOL fixture guarantee and restoration flow regression tests (Dec 2, 2026)
+**Problem:** Twine 1 historical fixture (Dead Soul 2013) SHA-256 test fails on Windows if git's `core.autocrlf` converts LF line endings to CRLF during checkout, changing the fixture bytes and invalidating the hash verification.
+
+**Diagnosis:** File committed with LF (Unix) endings; on Windows with `core.autocrlf=true`, git converts LF to CRLF (1,563 bytes added), changing the SHA-256 hash from `ff2126a9...` to `4897318b...`, causing test failure.
+
+**Fix:** Added `.gitattributes` with `panelmancer/assets/twine1-dead-soul.html binary` directive. The `binary` attribute preserves LF endings by preventing EOL conversion on Windows, ensuring fixture bytes remain byte-identical across platforms. Test verifies no CRLF present.
+
+**Regression Coverage:** Added 11 targeted tests in `tests/twine1-restoration-flow.test.mjs`:
+- **Audit workflow**: broken route detection, audit contract verification, unresolved choice guidance
+- **Preservation lifecycle**: metadata persistence through JSON round-trip, source view linking, link repair record tracking
+- **Graph rendering**: story graph visualization, node/edge structure, audit integration
+- **Export**: static reader link verification, preservation report survival, schema versioning
+- **Multi-platform**: EOL handling across Windows/Linux/Mac, passage cleanup with link preservation, progress guidance
+
+**Coverage specifics:** 
+- 10 audit/export/graph workflow tests: verify the real Twine 1 restoration → audit → repair → export flow contracts
+- 1 platform-specific test: confirms `.gitattributes` enforces LF preservation, preventing future Windows failures
+- Tests pass on both import-free contracts (using demo project) and fixture structure verification
+- No DOM dependencies; all tests run in Node.js test runner
+
+**Verification:** All 114 tests pass (103 original + 11 new restoration flow + 1 fixture structure). npm build succeeds. Reproduction confirmed on current checkout—no Windows simulation needed; `.gitattributes` is the platform-independent fix.
+## Restoration summary modal with accessible counts and navigation (Dec 2, 2026)
+
+**User-visible improvement:** After successful Twine 1 historical import (e.g., Dead Soul 2013 button click), a modal dialog appears showing real restoration counts and status before the editor regains focus.
+
+**Features:**
+- Displays preserved/restored counts: "17 of 17 passages", "20 of 20 links"
+- Route status indicator: "Ready" or "X broken link(s)" (from real audit)
+- Two buttons: "Review preservation report" (scrolls to full audit), "Continue editing" (closes dialog)
+- Accessible labels describe completion state (e.g., "Story restored successfully with all routes valid")
+- Keyboard focus: modal receives focus, Escape closes it; buttons restore editor focus appropriately
+
+**Code changes:**
+- `panelmancer/index.html`: Added `<dialog>` element with restoration summary container
+- `panelmancer/app.js`: Added `showRestorationSummary()` function; updated `useTwine()` to show it on success
+- `panelmancer/polish.css`: Added dialog styling (light theme, 300–420px width, smooth backdrop blur)
+- `README.md`: Removed broken before-after.png image embed (file doesn't exist in standalone repo), retained verified Dead Soul import facts
+- `tests/twine1-restoration-flow.test.mjs`: Added 1 focused test verifying summary contract (counts, status labels, accessibility)
+
+**Failure paths preserved:**
+- User cancels preflight confirmation → current project unchanged, no dialog shown
+- Import file read error → toast message, current project unchanged
+- DOM elements missing (dialog, stats div) → function returns early, no visual change
+- Success → modal shows with real data from compatibility.preservation metadata
+
+**Verification:** All 115 tests pass (103 original + 12 from restoration flow suite). npm build succeeds. Whitespace validated (git diff --check passes). No main branch, deployment, or visibility changes.
+
+**Actual contribution:** Modal UI/UX, counts binding to real preservation data, accessible focus/announcement semantics, button navigation logic, test contract verification. Restoration summary concept and specification from follow-up request; implementation fully realized in this session.

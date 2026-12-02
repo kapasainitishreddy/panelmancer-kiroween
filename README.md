@@ -8,11 +8,6 @@ Classic interactive-story files can be difficult to use on modern mobile devices
 
 **The category connection is technological, not just thematic:** the **Legacy Studio** imports a bounded, documented subset of old *Twine 1* HTML and `::` card-stack scripts, preserves static branches, audits links and exports a working modern interactive reader. **Rebirth Studio** extends the concept to evidence-linked storyboards for printed source material. Old books alone are not obsolete technology; organizer approval of this category interpretation is not yet confirmed.
 
-## Before and after (real file, real phone width)
-![Dead Soul (2013) at 390 px: the original page, then Panelmancer's import and live reader](docs/before-after.png)
-
-Left: the unchanged story page of *Dead Soul* (2013) by Ms. Tea, opened at phone width. The story is licensed CC BY 3.0 (see ATTRIBUTION.md; one third-party contact email was removed from a template comment). Middle and right: the same file imported into Panelmancer, with 17 passages as panels, the link audit and a touch reader. The reader art is Panelmancer's own generated placeholder scenery, not from the story. Six passages contain macros that are not restored, and the import asks for consent before it replaces your project.
-
 ## What is claimed, and the evidence
 | Claim | Evidence | Limit |
 |---|---|---|
@@ -22,6 +17,9 @@ Left: the unchanged story page of *Dead Soul* (2013) by Ms. Tea, opened at phone
 | Extends to source-linked storyboards for books | `rebirth/`, tests/rebirth | Secondary feature; old books alone are not obsolete technology |
 
 ## Restoration-first workflow
+
+**Judge walkthrough.** Restore *Dead Soul* with **Try a real 2013 story**, then review its 17 of 17 passages and 20 of 20 supported links. Use **Practice a broken route (new sample)** for *The Lighthouse Ledger*, an original story with one deliberately unavailable passage. Open its issue, link the choice to **Harbor**, follow the result in **Read mode**, and open the downloaded HTML. The report and reader record the original destination and the repair.
+
 1. Open `/panelmancer/` and try the historical-format example, or import an unobfuscated Twine 1 HTML file you have permission to adapt.
 2. Review the compatibility preflight. Detected macros, scripts, media, styling and dynamic-link markers require consent before a static copy replaces your current project. Cancel leaves it unchanged.
 3. Inspect the preservation report, then repair flagged routes in the editor: each panel lists its restored branch choices, unresolved targets are marked and can be retargeted, relabeled, added or removed, and the report and route map update as you edit. Download the JSON audit alongside your source file. The **Route map** button draws the branching story graph: one row per step from the opening, unresolved routes as dashed red links and boxes, unreachable panels dimmed, endings marked; selecting a box opens that panel in the editor.
@@ -84,7 +82,7 @@ Browser-native JavaScript ES modules and CSS, no backend. The two studios live u
 - Desktop Chromium, Firefox and WebKit primary workflows have recorded author-run checks. Physical phones, assistive technology, deployed static files and cross-browser offline use remain outside that proof; recorded in the internal validation records.
 
 ## Competition status
-**Private restoration-first prototype, not submitted.** One narrow Kiro-assisted literal-token recognition idea was reviewed and corrected before landing, with long-passage/link regressions. Prepared specs alone are not execution evidence, and this limited use is not proof of sufficient Kiro use. Public licensed source/root `.kiro`, working-app judge access, public YouTube demo under three minutes, accurate writeup and submission receipt remain gated.
+The entry is under private release review. Kiro Web implemented the import summary, fixed platform-sensitive test failures, and added the guided repair workflow with a repeatable sample. The Kiro credit record and observed verification are available in [How Panelmancer used Kiro](docs/KIRO_USAGE.md).
 
 Further reading: `docs/PRODUCT_POLISH_AUDIT.md`, `docs/PRODUCT_DESIGN_CONTRACT.md`, `panelmancer/rebirth/README.md`, and official rules: https://kiroween.devpost.com/rules .
 

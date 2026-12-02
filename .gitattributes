@@ -1,0 +1,6 @@
+# Preserve LF line endings for files with byte-verified hashes
+# The Dead Soul fixture hash is a commitment to preserve the original bytes
+panelmancer/assets/twine1-dead-soul.html binary
+
+# Media review records also depend on the exact SVG bytes.
+*.svg text eol=lf
