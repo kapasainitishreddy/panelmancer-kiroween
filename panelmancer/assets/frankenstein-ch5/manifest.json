@@ -1,0 +1,98 @@
+{
+  "schema": "panelmancer-art-pack-v1",
+  "label": "Frankenstein - illustrated excerpt set (8 excerpts from Chapter 5, not the full chapter)",
+  "edition": {
+    "title": "Frankenstein; or, The modern Prometheus",
+    "author": "Mary Wollstonecraft Shelley",
+    "url": "https://www.gutenberg.org/cache/epub/84/pg84.txt",
+    "rights": "public-domain",
+    "editionNote": "Project Gutenberg eBook #84 (https://www.gutenberg.org/ebooks/84), license: https://www.gutenberg.org/policy/license.html. Public-domain status is jurisdiction-dependent; the source lists it as public domain in the United States. The '1831 edition' label follows the existing sample/PG convention; the file header does not print an edition year."
+  },
+  "sceneTitle": "Chapter 5 excerpts - the creation night (excerpt set, not the full chapter)",
+  "cast": [
+    {
+      "id": "creature",
+      "name": "The creature",
+      "description": "Gaunt reanimated man; yellow skin, watery pale eyes, flowing black hair, temple and neck stitches (per the chapter's own description).",
+      "referenceArt": "creature-ref.png"
+    },
+    {
+      "id": "victor",
+      "name": "Victor Frankenstein",
+      "description": "Haggard young scientist; dark coat, loosened cravat, disheveled dark hair.",
+      "referenceArt": "victor-ref.png"
+    }
+  ],
+  "panels": [
+    {
+      "blockId": "b1",
+      "file": "fr-p1.png",
+      "cast": [
+        "victor"
+      ],
+      "credit": "AI-generated illustration of the quoted passage (a dreary night of November). Generated 2026-11-28 with Adobe Firefly Image 5, text-to-image, no references; style approved by the human editor. Credential pointer embedded in PNG. Not source evidence.",
+      "prompt": "Victor at the worktable, candlelit attic laboratory, rain on the window, covered shape on the table."
+    },
+    {
+      "blockId": "b2",
+      "file": "fr-p2.png",
+      "cast": [],
+      "credit": "AI-generated illustration of the quoted passage (the candle nearly burnt out). Generated 2026-11-28 with Adobe Firefly Image 5, text-to-image, no references; style approved by the human editor. Credential pointer embedded in PNG. Not source evidence.",
+      "prompt": "A guttering candle, rain-streaked window, dark laboratory."
+    },
+    {
+      "blockId": "b3",
+      "file": "fr-p3.png",
+      "cast": [],
+      "credit": "Hand-authored vector illustration of the passage's aftermath: the empty laboratory at dawn, the creature gone. Created 2026-11-30 by the project's Instinct assistant as plain SVG, no generator, no reference inputs; replaces unprovenanced author-time art. Not AI-generated; not source evidence.",
+      "prompt": "Hand-authored SVG: the empty attic laboratory at dawn, the morning after the creation; abandoned sheet on the worktable, a snuffed candle, the creature absent."
+    },
+    {
+      "blockId": "b4",
+      "file": "fr-p4.png",
+      "cast": [
+        "creature",
+        "victor"
+      ],
+      "credit": "AI-generated illustration of the quoted passage (the beauty of the dream vanished). Generated 2026-11-28 with Adobe Firefly Image 5, text-to-image, no references; style approved by the human editor. Credential pointer embedded in PNG. Not source evidence.",
+      "prompt": "Victor recoils in horror; the creature lies on the table, eye open, arm convulsing."
+    },
+    {
+      "blockId": "b5",
+      "file": "fr-p5.png",
+      "cast": [
+        "victor"
+      ],
+      "credit": "AI-generated illustration of the quoted passage (the grave-worms in the folds of the flannel). Generated 2026-11-28 with Adobe Firefly Image 5, text-to-image, no references; style approved by the human editor. Credential pointer embedded in PNG. Not source evidence.",
+      "prompt": "Victor's nightmare: Elizabeth turns livid and becomes the shrouded corpse of his mother."
+    },
+    {
+      "blockId": "b6",
+      "file": "fr-p6.png",
+      "cast": [
+        "creature",
+        "victor"
+      ],
+      "credit": "AI-generated illustration of the quoted passage (he held up the curtain of the bed). Generated 2026-11-28 with Adobe Firefly Image 5, text-to-image, no references; style approved by the human editor. Credential pointer embedded in PNG. Not source evidence.",
+      "prompt": "The creature holds up the bed curtain by moonlight; Victor wakes in horror."
+    },
+    {
+      "blockId": "b7",
+      "file": "fr-p7.png",
+      "cast": [
+        "victor"
+      ],
+      "credit": "AI-generated illustration of the quoted passage (the courtyard of the house he inhabited). Generated 2026-11-28 with Adobe Firefly Image 5, text-to-image, no references; style approved by the human editor. Credential pointer embedded in PNG. Not source evidence.",
+      "prompt": "Victor paces a rain-wet courtyard at night, fearing the creature."
+    },
+    {
+      "blockId": "b8",
+      "file": "fr-p8.png",
+      "cast": [
+        "victor"
+      ],
+      "credit": "AI-generated illustration of the quoted passage (morning, dismal and wet, at length dawned). Generated 2026-11-28 with Adobe Firefly Image 5, text-to-image, no references; style approved by the human editor. Credential pointer embedded in PNG. Not source evidence.",
+      "prompt": "Wet dawn in Ingolstadt below the church steeple, clock at six."
+    }
+  ]
+}

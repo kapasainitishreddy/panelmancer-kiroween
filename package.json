@@ -1,0 +1,13 @@
+{
+  "name": "@syrava/panelmancer",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Reviewed static restoration of Twine 1 stories, with preserved source notes.",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test tests/*.mjs",
+    "build": "node tools/build.mjs"
+  }
+}

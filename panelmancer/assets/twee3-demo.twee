@@ -1,0 +1,29 @@
+:: StoryTitle
+The Vanishing Archive
+
+:: StoryData
+{"ifid":"8D5C5E5A-3A9B-4E76-9D5B-4F9C0A1B2C3D","format":"Harlowe","formatVersion":"3.3.9","start":"Start"}
+
+:: Start [start intro] {"position":"100,100"}
+The archive closes at midnight. A brass index turns by itself. [[Enter the stacks->Stacks]]
+
+:: Stacks [room]
+A thousand labels point to books that were never written. [[Read the ledger->Ledger]] [[Return->Start]]
+
+:: Ledger [clue]
+The ledger contains a conditional clue. (if: $hasKey)[The final shelf opens.](else:)[The ink refuses to settle.]
+
+:: StoryScript [script]
+window.__legacyStoryScript = true;
+
+:: StoryStylesheet [stylesheet]
+body { color: red; }
+
+:: HiddenState [Twine.private]
+A private variable store that should not appear in the public reading copy.
+
+:: EmbeddedArtwork [Twine.image]
+<img src="data:image/png;base64,AAAA" alt="source artwork"/>
+
+:: PassageHeader [header]
+This text would normally be inserted at the top of every passage by the source runtime.

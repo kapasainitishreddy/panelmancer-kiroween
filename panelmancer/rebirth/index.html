@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
+<meta content="#eee9df" name="theme-color"/>
+<meta content="Turn selected passages from old books, archives and research into source-linked, editable comic storyboards." name="description"/>
+<title>Panelmancer - Old words. New worlds.</title>
+<link href="style.css" rel="stylesheet"/>
+<link href="../../shared/product-ui/ui.css" rel="stylesheet"/><link href="polish.css" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><meta name="standalone-product" content="panelmancer"><link rel="manifest" href="../../manifest.webmanifest"><link rel="icon" href="../../icon.svg" type="image/svg+xml"></head>
+<body data-product="panelmancer">
+<a class="skip" href="#workspace">Skip to creator workspace</a>
+<header class="topbar"><a class="product-brand" href="./"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7" viewbox="0 0 32 32"><path d="M5 7c5-2 8-1 11 2 3-3 6-4 11-2v19c-5-2-8-1-11 2-3-3-6-4-11-2zM16 9v19"></path></svg>Panelmancer</a><nav aria-label="Panelmancer navigation" class="product-nav"><a href="#workspace">Studio</a><a href="../">Legacy import</a></nav></header>
+<main>
+<section class="intro"><div class="studio-intro"><h1>Give your words<br/>a second life.</h1><p class="lead">Books, letters and research, reimagined as visual stories. <br/>Every panel keeps a path back to the original.</p></div><div class="book-stage" data-depth-stage=""><div class="book-shadow"></div><div class="book-object depth-object"><div class="book-pages"></div><div class="book-cover"><span class="book-edition">A visual edition</span><strong id="bookTitle">Frankenstein</strong><span class="book-line"></span><span class="book-credit">Your source.<br/>Your interpretation.</span></div><div class="book-spine"></div></div><span class="depth-caption">An editable edition, not a black box.</span></div></section>
+<section aria-label="Illustrated example preview" class="pm-strip"><div class="pm-strip-head"><strong>See it before you start</strong><span>Frankenstein, Chapter 5 excerpts. Cinematic AI illustrations generated 2026-11-28; panel 3 and the cast references are hand-authored vector art (2026-11-30).</span></div><div class="pm-reel"><button type="button" data-open-illustrated aria-label="Open the illustrated Frankenstein sample, panel 1"><img alt="AI-generated illustration for excerpt 1" loading="lazy" src="../assets/frankenstein-ch5/fr-p1.png"/><b>01</b></button><button type="button" data-open-illustrated aria-label="Open the illustrated Frankenstein sample, panel 2"><img alt="AI-generated illustration for excerpt 2" loading="lazy" src="../assets/frankenstein-ch5/fr-p2.png"/><b>02</b></button><button type="button" data-open-illustrated aria-label="Open the illustrated Frankenstein sample, panel 3"><img alt="Hand-authored vector illustration for excerpt 3" loading="lazy" src="../assets/frankenstein-ch5/fr-p3.png"/><b>03</b></button><button type="button" data-open-illustrated aria-label="Open the illustrated Frankenstein sample, panel 4"><img alt="AI-generated illustration for excerpt 4" loading="lazy" src="../assets/frankenstein-ch5/fr-p4.png"/><b>04</b></button><button type="button" data-open-illustrated aria-label="Open the illustrated Frankenstein sample, panel 5"><img alt="AI-generated illustration for excerpt 5" loading="lazy" src="../assets/frankenstein-ch5/fr-p5.png"/><b>05</b></button><button type="button" data-open-illustrated aria-label="Open the illustrated Frankenstein sample, panel 6"><img alt="AI-generated illustration for excerpt 6" loading="lazy" src="../assets/frankenstein-ch5/fr-p6.png"/><b>06</b></button></div></section>
+<section aria-label="Try a sourced example" class="samples">
+<button data-sample="novel"><span><small>Novels &amp; stories</small><strong>Frankenstein</strong><em>A classic, reawakened</em></span><span class="arrow">↗</span></button>
+<button data-sample="archive"><span><small>Letters &amp; archives</small><strong>A letter from 1860</strong><em>A voice across the years</em></span><span class="arrow">↗</span></button>
+<button data-sample="research"><span><small>Research &amp; ideas</small><strong>Micrographia</strong><em>Make an observation visible</em></span><span class="arrow">↗</span></button>
+<button data-sample="frankensteinIllustrated"><span><small>Illustrated excerpt set</small><strong>Frankenstein · Illustrated</strong><em>AI-illustrated excerpts, not the full chapter</em></span><span class="arrow">↗</span></button>
+</section>
+<div class="workspace-head" id="workspace"><div><span class="eyebrow">Workspace</span><h2 id="workspaceTitle">The first breath</h2></div><div class="actions"><button class="button ghost" id="backup">Save project</button><button class="button ghost" id="evidenceDoc" type="button" title="Download an evidence appendix: each panel with its source span and quotation or adaptation label">Sources</button><label class="button ghost">Restore<input accept=".json,application/json" hidden="" id="restore" type="file"/></label><button class="button primary" id="publish">Publish reader ↗</button></div></div>
+<div class="chapter-bar" id="chapterBar" hidden=""><label>Chapter<select id="chapterSelect"></select></label><span id="chapterStatus" class="hint"></span><button class="button ghost" id="exportChapter" type="button">Export this chapter</button><button class="button" id="exportBook" type="button">Export whole book</button></div>
+<p class="privacy">Your source stays in this browser. No AI service, account or file upload to a server. The independent release bundles a pinned open-source PDF library locally. Development builds may use a pinned jsDelivr fallback after you opt in; PDF bytes stay on this device.</p>
+<div aria-live="polite" class="notice" hidden="" id="notice" role="status"></div>
+<section class="workspace-grid">
+<aside class="source-pane">
+<details open=""><summary><span>01</span> Your original source</summary>
+<form id="sourceForm">
+<label>Resurrection mode<select id="mode"><option value="novel">Novel / story</option><option value="archive">Archive / letter / notes</option><option value="research">Research / visual explainer</option></select></label>
+<label>Work or passage title<input id="sourceTitle" maxlength="160" required=""/></label>
+<div class="two-fields"><label>Author / source<input id="author" maxlength="140"/></label><label>Panels<select id="limit"><option>4</option><option>6</option><option selected="">8</option><option>12</option><option>24</option></select></label></div>
+<label>Source link <small>(optional)</small><input id="sourceUrl" placeholder="https://…" type="url"/></label>
+<label class="checkbox"><input id="splitChapters" type="checkbox"/> This is a whole book: split at &quot;Chapter N&quot; headings into chapters (each reviewed and exported on its own, panels spread across each chapter)</label><label>Selected passage<textarea id="sourceText" placeholder="Paste a chapter excerpt, archival transcription or research passage. Separate paragraphs with blank lines." required="" rows="9"></textarea></label>
+<div class="file-row"><label class="button ghost">Import TXT / MD / PDF / EPUB / scan images<input accept=".txt,.md,.pdf,.epub,.png,.jpg,.jpeg,.webp,.bmp,.gif,text/plain,text/markdown,application/pdf,application/epub+zip,image/png,image/jpeg,image/webp" hidden="" id="sourceFile" type="file" multiple/></label></div>
+<label class="checkbox"><input id="allowPdf" type="checkbox"/> Allow PDF.js import (bundled copy first; pinned jsDelivr fallback if unavailable).</label>
+<p class="hint">Text-based PDFs only, up to 60 pages / 10 MB. Scan images (PNG, JPEG, WebP, up to 20 images of 8 MB each) are read by an OCR engine built into this app, on your device, for printed English text only. Handwriting is not supported and OCR output needs checking. Scanned PDFs are not read: save their pages as images instead. TXT, MD, EPUB, scans and paste work without a network.</p>
+<label>Rights declaration<select id="rights"><option value="unknown">Not established yet</option><option value="owned">I own this material</option><option value="permission">I have permission to adapt and share</option><option value="public-domain">I checked public-domain status where used</option></select></label>
+<button class="button primary full" type="submit">Build a source-linked storyboard <span>→</span></button>
+<p class="hint">The baseline takes exact excerpts in source order. It does not silently invent dialogue, findings or images. You are the adaptation editor.</p>
+</form>
+</details>
+<details class="source-audit"><summary><span>02</span> Preservation &amp; review</summary><div id="audit"></div></details>
+<details class="source-audit"><summary><span>03</span> Original source blocks</summary><div id="sourceBlocks"></div></details><details class="source-audit"><summary><span>04</span> Source analysis (draft)</summary><p class="hint">Heuristic mention and cue tracking over your source blocks - not comprehension. Every suggestion is a draft to confirm or discard while you review panels.</p><label>Analyzer<select id="analyzerId"><option value="heuristic-mentions">Built-in heuristic (local, private)</option><option value="model-backed">Model-backed via my proxy (sends text off-device)</option><option value="mock-pipeline">Mock pipeline run (no network)</option></select></label><label>Local analysis proxy endpoint (this machine only; off until set. The provider key stays on the proxy, never in this app)<input id="analysisEndpoint" type="url" placeholder="http://localhost:8787/analysis" autocomplete="off"/></label><label>Proxy session token (kept in memory only, never saved or exported)<input id="analysisToken" type="password" autocomplete="off"/></label><button class="text-button" id="deriveBtn" type="button">Suggest scenes &amp; cast</button><label class="checkbox"><input id="groupScenes" type="checkbox"/> Group the storyboard by suggested scenes (view only, never exported)</label><button class="text-button" id="briefBtn" type="button">Download art brief (Markdown)</button><p class="hint">A hand-off sheet: scenes, cast, each panel with its source span and an empty art slot. It does not make art or read images.</p><div id="deriveOut"></div></details>
+<button class="text-button" id="clearData">Clear my saved project</button><p class="hint" id="storageState" role="status"></p>
+</aside>
+<section aria-label="Comic storyboard preview" class="canvas-pane">
+<div class="canvas-toolbar"><div class="metrics" id="metrics"></div><div class="style-controls"><label>Palette<select id="theme"><option value="nocturne">Gothic ink</option><option value="parchment">Archive sepia</option><option value="blueprint">Field notebook</option></select></label><label>Layout<select id="layout"><option value="comic">Comic spread</option><option value="webtoon">Vertical webtoon</option></select></label></div></div>
+<div class="canvas-heading"><p class="eyebrow" id="editionLabel">STORY RESURRECTION</p><h2 id="comicTitle"></h2><p id="comicByline"></p><details class="edition-source-note"><summary>Source &amp; edition notes</summary><p class="source-note" id="sourceNote"></p></details></div>
+<div class="spread" id="panels"></div>
+<div class="publish-gate" id="publishGate" role="status"></div>
+</section>
+</section>
+</main>
+<footer><span>Panelmancer · Your documents stay on this device.</span><span>Source-linked. Editor-reviewed. Exportable.</span></footer>
+<dialog aria-labelledby="editorTitle" id="editor">
+<form id="editorForm"><div class="dialog-head"><div><p class="eyebrow">EDIT · CHECK · APPROVE</p><h2 id="editorTitle">Review a panel</h2></div><button aria-label="Close editor" class="text-button" id="closeEditor" type="button">✕</button></div>
+<div class="evidence-box"><strong id="evidenceLocation"></strong><blockquote id="evidenceQuote"></blockquote><p id="evidenceContext"></p><p class="hint">A matching quotation shows where the words came from. It does not establish that your adaptation or reading of them is accurate.</p></div>
+<label>Panel title<input id="editTitle" maxlength="140" required=""/></label><label>Narration / adaptation<textarea id="editCaption" maxlength="2000" required="" rows="4"></textarea></label><button class="text-button" id="restoreQuote" type="button">Use the exact source quotation</button><p class="hint" id="wordCheck" role="status"></p>
+<label>Editor’s note / caveat<textarea id="editNote" maxlength="1000" rows="2"></textarea></label>
+<div class="file-row"><label class="button ghost">Add my illustration<input accept="image/png,image/jpeg,image/webp,image/avif" hidden="" id="panelArt" type="file"/></label><button class="text-button" id="removeArt" type="button">Remove my image</button></div>
+<label id="sourceArtRow" hidden>Images embedded in the source EPUB<select id="sourceArt"><option value="">Choose a source image…</option></select></label>
+<label>Artwork credit<input id="artCredit" maxlength="300"/></label><p class="hint" id="artStatus"></p>
+<div class="dialog-actions"><button class="button ghost" id="removePanel" type="button" title="Drop this panel from the storyboard; its source paragraph is disclosed as uncovered">Remove panel</button><button class="button ghost" id="moveUp" type="button">Move earlier</button><button class="button ghost" id="moveDown" type="button">Move later</button><button class="button ghost" type="submit">Save draft</button><button class="button primary" id="approve" type="button">I reviewed this panel ✓</button></div>
+</form>
+</dialog>
+<script src="app.js" type="module"></script><script src="slots.js" type="module"></script>
+<script src="../../shared/product-ui/bootstrap.js" type="module"></script><script>document.querySelectorAll("[data-open-illustrated]").forEach(b=>b.addEventListener("click",()=>document.querySelector("[data-sample=frankensteinIllustrated]")?.click()))</script></body>
+</html>

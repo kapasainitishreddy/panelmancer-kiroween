@@ -1,0 +1,157 @@
+# Panelmancer
+**Kiroween 2026 · Resurrection · Independent product**
+
+> **Stories you can touch again.** Revive old Twine 1 story files that modern phones render badly, check what carried over, and export an offline touch reader. Made for interactive-fiction authors and archivists.
+
+## What problem does it solve?
+Classic interactive-story files can be difficult to use on modern mobile devices. Old books and academic documents are also hard to explore visually. Panelmancer gives writers, educators and archivists a modern, editable presentation **without erasing the original source**.
+
+**The category connection is technological, not just thematic:** the **Legacy Studio** imports a bounded, documented subset of old *Twine 1* HTML and `::` card-stack scripts, preserves static branches, audits links and exports a working modern interactive reader. **Rebirth Studio** extends the concept to evidence-linked storyboards for printed source material. Old books alone are not obsolete technology; organizer approval of this category interpretation is not yet confirmed.
+
+## Before and after (real file, real phone width)
+![Dead Soul (2013) at 390 px: the original page, then Panelmancer's import and live reader](docs/before-after.png)
+
+Left: the unchanged story page of *Dead Soul* (2013) by Ms. Tea, opened at phone width. The story is licensed CC BY 3.0 (see ATTRIBUTION.md; one third-party contact email was removed from a template comment). Middle and right: the same file imported into Panelmancer, with 17 passages as panels, the link audit and a touch reader. The reader art is Panelmancer's own generated placeholder scenery, not from the story. Six passages contain macros that are not restored, and the import asks for consent before it replaces your project.
+
+## What is claimed, and the evidence
+| Claim | Evidence | Limit |
+|---|---|---|
+| Revives old Twine 1 HTML and `::` card stacks | tests/twine1-historical (fixtures), twine1-dead-soul, twine1-scale (import runs) | Static links only; no macros, variables or scripts |
+| Audits links and reports what will not carry over | tests/panelmancer-links, long-passages, hardening | Heuristic warning, not proof of fidelity |
+| Exports an offline reader and a BagIt archive | tests/preservation (reader), test_panelmancer.mjs (BagIt), preservation_browser.py | The original file should be kept and compared |
+| Extends to source-linked storyboards for books | `rebirth/`, tests/rebirth | Secondary feature; old books alone are not obsolete technology |
+
+## Restoration-first workflow
+1. Open `/panelmancer/` and try the historical-format example, or import an unobfuscated Twine 1 HTML file you have permission to adapt.
+2. Review the compatibility preflight. Detected macros, scripts, media, styling and dynamic-link markers require consent before a static copy replaces your current project. Cancel leaves it unchanged.
+3. Inspect the preservation report, then repair flagged routes in the editor: each panel lists its restored branch choices, unresolved targets are marked and can be retargeted, relabeled, added or removed, and the report and route map update as you edit. Download the JSON audit alongside your source file. The **Route map** button draws the branching story graph: one row per step from the opening, unresolved routes as dashed red links and boxes, unreachable panels dimmed, endings marked; selecting a box opens that panel in the editor.
+4. Export an offline reader. Compatibility limits stay with browser saves, JSON backups and the reader.
+
+The scanner is a heuristic warning system, not a proof of fidelity. Static links are the supported subset; conditions, variables, scripts, original media and original styling are not restored. Preserve and compare the original file. A clean scan does not certify the whole original runtime.
+
+Existing Twine converters such as [Twiddle](https://klembot.github.io/twiddle/) already handle format migration. Panelmancer's intended value is a reviewed, source-aware touch-reader adaptation, not a claim to have invented Twine conversion. That value still needs user validation.
+
+## Secondary book studio walkthrough
+1. Open `/panelmancer/rebirth/` and choose one of the three curated examples: *Frankenstein*, a historical letter or Hooke's *Micrographia*.
+2. Inspect a generated storyboard panel; click **Trace to original** to compare the caption with the exact source excerpt.
+3. Edit a caption. It becomes an explicitly labeled editorial adaptation and must be reviewed again.
+4. Approve the panels, confirm rights and **Publish reader** to download a standalone, offline HTML comic.
+5. Visit `/panelmancer/` to import a historical-format Twine 1 example and compare the original passages with the modern touch reader.
+
+## Shipped features
+| Area | What works |
+| --- | --- |
+| **Legacy restoration** | Static Twine 1 passages and `::` story cards, branching links, unresolved-link reporting with in-editor choice repair (retarget, relabel, add or remove branch choices), mobile touch hotspots, offline reader export. |
+| **Books → visuals** | Novel, archive and research modes; paste, TXT/Markdown imports and selected paragraph-to-panel storyboards with editorial panel removal disclosed as uncovered source. |
+| **Source integrity** | Exact quotation offsets, source-block links, coverage/omission notices, explicit editorial adaptations and per-panel review. |
+| **Editor** | Captions, chapter/panel ordering, notes, creator-supplied raster artwork, three palettes and comic/webtoon layouts. |
+| **Publishing** | Offline HTML with citations; print-to-PDF via the browser; local saves and JSON backup/restore. |
+| **Interface** | Cmd/Ctrl+K command search, shortcut hints, undoable actions, accessible editing, responsive typography, reduced-motion and depth preferences. |
+| **PDF import** | Consent-gated PDF.js 6.5.438 text-layer adapter. Independent release builds vendor the official npm tarball, verify its SHA-512 SRI, and package the local module, worker, CMaps, standard fonts, optional WASM decoders and Apache-2.0 license; source checkout uses a pinned jsDelivr fallback. |
+
+## Quick start
+From the parent mono-repository:
+```sh
+npm test
+npm start
+# http://localhost:8080/panelmancer/rebirth/
+# Historic format converter: http://localhost:8080/panelmancer/
+```
+
+From the separately generated **Panelmancer** package:
+```sh
+npm test
+npm start
+npm run build    # creates public/ for static hosting
+```
+Node 20+. No npm install or account needed for text workflows. The independent package build downloads and integrity-checks the pinned PDF.js distribution from npm. Fonts have system fallbacks.
+
+## Demonstration for Resurrection judges (under 3 minutes)
+**Problem (0:00–0:25):** historical Twine 1 passages and lost touch interactions. **Revival (0:25–1:05):** import a permitted legacy story, preserve its branches, reveal route diagnostics, export a working interactive reader. **New usefulness (1:05–2:05):** open Rebirth, convert a classic/research excerpt into editable panels, inspect exact citations, review and export the reader. **Engineering evidence (2:05–2:40):** show actual Kiro-based development once it exists, tests and limits. Present a real historic work with appropriate rights, not an invented recovered artifact. The bundled genuine historical files are `assets/twine1-drift-game1.html` and `assets/twine1-drift-game2.html` (mystor's CC0 2017 Twine 1 experiment); both import end-to-end through the real importer, including paragraph-aware splitting of over-limit passages, but they are tiny technical demos rather than narratives. For a genuine historical narrative, the bundled CC BY 3.0 `assets/twine1-dead-soul.html` (Ms. Tea, 2013) imports end-to-end with all 17 passages and 20 links intact; see the source-credits section.
+
+## Architecture and open source
+Browser-native JavaScript ES modules and CSS, no backend. The two studios live under `panelmancer/` and `panelmancer/rebirth/`. Source models enforce bounded inputs and review checks. Source and artwork provenance are documented in `ATTRIBUTION.md`. The shared interaction layer contains a licensed **Glisse** MIT spring adaptation; see `shared/product-ui/vendor/glisse/LICENSE`. The packaged app also includes the optional external PDF.js integration.
+
+## Known limitations
+- **Not** fully automatic novel-to-professional-manhua conversion, handwriting recognition, OCR of anything but printed English scans, arbitrary scanned-PDF conversion, full-book conversion or AI-generated character-consistent artwork.
+- PDF import reads text layers only; scanned PDFs remain unsupported. The independent package build vendors a pinned local PDF.js module, worker, CMaps and standard fonts after verifying the npm tarball's SHA-512 SRI. The source checkout uses the pinned jsDelivr fallback only after opt-in. The real two-page fixture is exercised by the independent-package browser suite, including a second import while offline; that suite must pass on the current head before claiming release verification.
+- The built-in storyboards select limited passages; omitted source paragraphs are disclosed.
+- A rights declaration is self-reported. It is not a copyright clearance or scientific fact-check.
+- The bundled genuine historical Twine 1 files are a small CC0 2017 technical experiment (mystor's multi-twine-drifting), included as format-restoration evidence, and the CC BY 3.0 historical narrative **Dead Soul** (2013) by Ms. Tea described below, bundled unchanged with credit under its license grant; the older `twine1-demo.html` is newly authored fixture data in the old format. `assets/twine1-scale-synthetic.html` is an author-built synthetic scale fixture (200 passages) for importer scale testing; it is not a historical work and is never presented as one.
+- Input bounds are enforced and disclosed, never silently truncated: Twine 1 HTML up to 2 MB, card-stack text up to 200 KB, project JSON up to 14 MB, up to 500 panels after long-passage splitting, passage text up to 8,000 characters per panel (longer passages split at paragraph boundaries with continue links), up to 16 links per panel (a denser passage or panel is rejected with its exact link count, never silently trimmed), and PNG/JPEG/WebP/AVIF panel art up to 2 MB per upload (JSON restores accept data-URI art up to 3 MB per panel). The panel list includes a title filter for navigating large graphs.
+- Twine 1 macros and scripts are never executed. Macro markup (timed, conditional or printed behavior) is removed from the displayed prose while the enclosed story text is kept; every affected passage is named in the import warnings and in the preservation report's not-executed list. The import is a full static story graph with branching links, not complete Twine runtime compatibility.
+- Twine 1 stories import as complete story graphs: every passage becomes a panel, nothing is capped, sampled or excerpted. A 500-panel resource guard (for in-browser editing, local saves and the offline export) declines larger stories with their exact size and leaves the current project untouched; the story is never truncated. A synthetic 200-passage, 500-link fixture imports end-to-end in the browser in about a tenth of a second with zero broken links, and every link survives JSON backups and the offline export. Projects saved from the earlier excerpt flow still load: links to deliberately omitted passages are reported separately from genuinely broken links, and excerpt metadata persists through JSON backups and the offline export.
+- Desktop Chromium, Firefox and WebKit primary workflows have recorded author-run checks. Physical phones, assistive technology, deployed static files and cross-browser offline use remain outside that proof; recorded in the internal validation records.
+
+## Competition status
+**Private restoration-first prototype, not submitted.** One narrow Kiro-assisted literal-token recognition idea was reviewed and corrected before landing, with long-passage/link regressions. Prepared specs alone are not execution evidence, and this limited use is not proof of sufficient Kiro use. Public licensed source/root `.kiro`, working-app judge access, public YouTube demo under three minutes, accurate writeup and submission receipt remain gated.
+
+Further reading: `docs/PRODUCT_POLISH_AUDIT.md`, `docs/PRODUCT_DESIGN_CONTRACT.md`, `panelmancer/rebirth/README.md`, and official rules: https://kiroween.devpost.com/rules .
+
+## Source credits and a real historical narrative check
+
+Twine 1 `StoryAuthor` text is preserved as credits recorded in the source file, not as verified authorship. The editor's plain-text source notes can hold the source URL, license or permission, and changes. Notes survive JSON backup, browser reload, restoration-report download and offline-reader export. No license is inferred from an import. Notes longer than 6,000 characters are rejected rather than silently cutting credits. Review the notes before sharing any adaptation.
+
+The bundled **Dead Soul** (2013), a short narrative about Gogol, death and writing, is the original file (one contact email and the excluded timedinsert script passage removed, see ATTRIBUTION.md) from the [author repository](https://github.com/mistydemeo/deadsoul), whose [README](https://github.com/mistydemeo/deadsoul/blob/master/README.md) identifies Ms. Tea and licenses the story under CC BY 3.0, explicitly excluding Leon Arnott's timedinsert macro implementation. The bundled copy at `assets/twine1-dead-soul.html` is the upstream [deadsouls.html](https://github.com/mistydemeo/deadsoul/blob/master/deadsouls.html) with those two recorded edits (a pinned-sha256 test guards the exact bytes) and loads through the editor's "Try a real 2013 story" button, which records the author credit, source, CC BY 3.0 link, macro exception and adaptation changes in the source notes automatically.
+
+Observed result at 390 and 1280 px: all 17 story passages and 20 literal links import and export, with zero unresolved or unreachable static routes. The 22 source records also contain two metadata records, two script records and one stylesheet. The importer warns about six macro-bearing records, two scripts and a stylesheet; it does not run those scripts or reproduce timed text, source layout or original artwork. This is a static adaptation, **not a faithful runtime restoration**, a recovered lost work, or proof that all Twine stories work. Source/license/change notes are preserved in the exported reader.
+
+To repeat: click "Try a real 2013 story" (or import the bundled file through the Twine 1 file picker), review and accept the compatibility limits, then compare the route report and offline reader. Keep the original unchanged. Do not describe placeholder artwork as the author's work.
+
+Regression: `python tests/preservation_browser.py --base-url http://127.0.0.1:8080` (Playwright and Chromium required). The regression also verifies notes survive reload/report export and script-like note text stays inert in the offline reader.
+
+
+## Progress, November 17, 2026
+
+- Done: restoration-first entry, supported-subset compatibility review, source notes, inert reader export and long-link regressions; desktop Chromium/Firefox/WebKit workflows recorded.
+- Unfinished: final eligibility/rights review, sufficient genuine Kiro-use qualification and approved public entry materials. Independent feedback and physical-device checks are useful acceptance work, not universal formal contest rules.
+- Next: preserve this design; close the stated release gaps without inventing authorship, adoption or compliance. Recorded validation scope is kept in the internal development records, which are not part of this publication. No new runtime change or test execution is implied by this documentation update.
+
+## Private acceptance checkpoint - November 18, 2026
+
+Done: the independent package tests and static build pass. Desktop Chromium, Firefox and WebKit load this product's final `public/` pages after online service-worker installation, then offline navigation. This checks app-shell/cache completeness on localhost, not every workflow, cold offline installation or physical-device Safari. Original design and artwork are unchanged. Reproduce the cross-product check from the development root with `python tests/release-offline-browser.py` after building all four packages.
+
+Unfinished: artwork-source/usage evidence, final category/Kiro sufficiency judgment, approved public source/video and judge access, and actual submission. Solo/no-restricted-ties are entrant declarations, not an asset-rights certificate. Next: keep private implementation and release evidence accurate; do not publish, deploy, submit or issue another Kiro request without the required approval.
+
+### Readability and semantics checkpoint - November 18
+
+
+## Manual image/gradient text review - November 18
+
+
+
+
+Next: no actionable private implementation defect remains from these specific checks. Rights/source terms, public source/video/judge access approvals, the blocked remaining Devpost drafts and final submission remain separate gates. Do not repeat those site attempts or issue another Kiro request without a new authorized signal.
+
+
+## Media packaging checkpoint, November 19, 2026
+
+Done: final static builds now include and cache `ATTRIBUTION.md` and `MEDIA_REVIEW.json`, not only source-package notices. Standalone packages exclude unused cross-product paintings and embedded previews. The development source and all visible artwork/design remain unchanged. Media inventory integrity and complete review evidence are separate checks: private builds work while the strict public-media check remains blocked. No rights were inferred from filenames, a generated-image label or an MIT code license.
+
+Verified: the fresh full development suite passes 288/288, zero failures/skips. All four independent static builds pass structural verification. Chromium, Firefox and WebKit each navigate nine product pages from installed offline caches, including actual offline retrieval of the two notices. Forge Lab also builds/queries its matrix offline. These are local-origin desktop checks after online installation, not physical-device or hosted acceptance.
+
+Unfinished: media-source/input/usage evidence, category and Kiro-use judgment, final release approval, public source/video, judge access and final submission. Every detected media record is still unreviewed. Strict evidence preflight intentionally fails. Next: collect actual source evidence or show an approved replacement preview before changing art, then recheck the intended release scope. No extra generation, paid service, Kiro request, deployment or submission was executed.
+
+
+## Preservation diff
+
+After importing Twine 1 HTML, the Preservation Report now compares the source passage graph with the restored static graph. It reports original/restored passage counts, supported literal links retained, omitted passages, unresolved targets, changed links and macros not executed. The report persists in the project compatibility record and travels with the JSON/offline-reader metadata. This is a static graph comparison, not equivalence with the original Twine runtime; scripts, variables, macros, styles and embedded media remain unsupported unless explicitly handled by another reviewed workflow.
+
+
+## More formats and archival handoff
+
+Panelmancer also imports **Twee 3** source and **Twine 2 HTML** through the vendored Extwee 2.4.3 MIT parser, with a one-token UMD wrapper adjustment to `globalThis` for ES-module loading (`vendor/extwee.core.min.js`). The parser is used only to read source structure; imported story JavaScript, stylesheets, macros and variables are never executed. Inline HTML formatting is reduced to plain text, and embedded media is not silently attached to the reader; both are listed in the compatibility report. Source passage tags and metadata are retained in the editable project and JSON backup. The original file is attached to the preservation export when imported during the current editor session. A choice that points at a passage missing from the source can be repaired to another panel from the source view; the original target is kept, shown, listed in the preservation report and restorable. The source view also shows the SHA-256 of the imported text as read (UTF-8); it identifies the file read and does not claim the import is faithful.
+
+**Export BagIt preservation archive** creates a USTAR `.tar` transport archive whose extracted root is a BagIt 1.0 directory, with `bagit.txt`, `bag-info.txt`, SHA-256 payload and tag manifests, the restored project, a PROV-O/PREMIS-inspired provenance record, a preservation report, source notes and (when attached) the original source file. The app verifies the USTAR checksums and BagIt manifests before downloading. This is a tarred BagIt package; extract it into its own directory to use the standard bag layout. If the original source is not attached to the current session, the bag explicitly says so rather than pretending the restored copy is the original. This implements the BagIt 1.0 packaging model; it is a static preservation package, not a complete emulator or runtime reconstruction.
+
+Extwee's MIT notice is retained in `vendor/EXTWEE-LICENSE.txt` and the mono-repository `ATTRIBUTION.md`.
+
+
+BagIt checksums establish payload and tag-file integrity against the included manifests; they do **not** authenticate the creator or prevent an attacker who can rewrite both payload and manifests. The archive is not digitally signed. Preserve a trusted copy of its manifest or use a separate signing system when authenticity is required. The provenance JSON is PROV-O/PREMIS-inspired metadata, not a claim of full PREMIS conformance.
+
+## Sources consulted
+
+- Twee 3 Specification v3.0.2, IFTF Twine specs repository: https://github.com/iftechfoundation/twine-specs/blob/master/twee-3-specification.md. Read to check passage headers and tag handling. No specification text is copied. Its licence was not independently verified.
+- Extwee (Dan Cox), MIT licence per its npm listing: https://www.npmjs.com/package/extwee. The Twee 3 parser used by the importer.
+- RFC 8493, The BagIt File Packaging Format (V1.0): https://www.rfc-editor.org/rfc/rfc8493. The preservation export follows its bag layout.
+- The Twine 1 source-passage view is original code written for this project; no code was taken from Twine.

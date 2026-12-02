@@ -1,0 +1,11 @@
+:: THE ABBEY GATE
+The abandoned abbey has a door that no key can open. A small light pulses beneath the stone. [[THE BELL]]
+
+:: THE BELL
+A bell hangs without a rope. It rings when someone remembers a promise. Beyond it, another passage opens. [[THE KEEPER]]
+
+:: THE KEEPER
+A silent guardian asks a question: should a maker be responsible for a creature they bring to life? [[THE RELEASE]]
+
+:: THE RELEASE
+The guardian lowers its sword. A forgotten story has become an interactive passage again.

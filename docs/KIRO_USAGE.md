@@ -1,0 +1,45 @@
+# How Panelmancer used Kiro
+
+Private draft for the submission's Kiro fields. Every row says what was used and what was not.
+
+| Kiro feature | Used? | How it was used | Why it mattered / evidence |
+|---|---|---|---|
+| Kiro CLI | Yes | Local `kiro-cli chat` requests, read-only file access, for drafts and reviews | Drafts were checked and corrected before anything was kept; see the entry-specific rows |
+| Kiro Web | Yes | Bounded sessions (Nov 17, 22, 28) for design, independent test run and defect review | Independent verification of the private branch; one session found no defects, one design draft needed corrections |
+| Kiro IDE / Crew | No | None recorded, none claimed | n/a |
+| Specs | Authored, not executed | `.kiro/specs/panelmancer/` has requirements, design and tasks written for this product | Preparation artifacts. No spec-to-code generation is claimed. |
+| Steering | Configured | `.kiro/steering/product-quality.md` | Configuration, not execution evidence |
+| Agent hook | Configured | `.kiro/hooks/verify-on-change.json` runs the Node tests after a file save | Configuration; no hook execution log exists |
+| Custom agent | Configured | `.kiro/agents/kiroween-quality.json` | Configuration; no execution log |
+| MCP / powers | No | Not used | n/a |
+| Property-based testing | Product tests only | No generator-based property tests for this entry. | Product evidence, not a Kiro feature claim |
+
+## Entry-specific use
+Whole-token long-passage splitting was drafted by Kiro CLI. The draft failed to hard-split long plain text and its tests asserted wrongly, so the idea was kept and the implementation and tests were rewritten by the assistant. A Kiro Web read-only review (Nov 28) covered in-editor branch-choice repair and found no concrete defects.
+
+A further Kiro CLI read-only review (Dec 1, one request, it hit the time limit but wrote its findings) asked for functional defects in import, Read mode and offline export. It returned claims that did not hold up: that Read-mode choice buttons do nothing (they work; recorded play-throughs follow choices through different passages), that the macro list names every passage (its own text says a later filter narrows it), and that the offline reader hides the touch hotspot for imported stories (that is the deliberate duplicate-suppression, the text branch buttons stay). No change was made from that review.
+
+A second Dec 1 Kiro CLI request (read-only) drafted `tests/panelmancer-legacy-guards.test.mjs` (tests of `cleanPassageText` and the `importTwee3` input guards). First run: 11 passed, 1 failed. The failing test was Kiro's mistake (it expected 2 removed tags for a bold and an italic pair; opening and closing tags each count, so 4). The assistant corrected it and added one stricter text assertion. Assistant mutation checks then broke the code 8 ways: the corrected tests caught 6; one more (trailing space before a newline) was caught only by a test the assistant added (marked in the file); the last (byte-order-mark stripping) changes no behaviour because the header check already tolerates it, so it is not tested. Eleven tests are Kiro's, one is the assistant's, one assertion is the assistant's correction. No product code was changed.
+
+A third Dec 1 Kiro CLI request (read-only) drafted the collapse of long source-compatibility warning lists in the preservation report (more than three notes fold into one counted details block). Kiro's CSS was written for a dark palette and did not fit the light app, so the assistant rewrote the style in `polish.css`, moved the logic into a named `warningsHtml` function in `app.js`, dropped "(show)" from the summary (it stayed after opening), and wrote `tests/panelmancer-warning-collapse.test.mjs` (4 tests, assistant work; a threshold mutation is caught). Checked in a real browser on the bundled 2013 story: 10 notes collapse closed and open on click. Kiro's part: the fold idea and the first template fragment. Assistant's part: the working style, function, tests and verification.
+
+A fourth Dec 1 Kiro CLI request (read-only) audited the editing flow and claimed the Delete panel button gives no hint that undo exists, proposing a confirm dialog. That did not hold: deleting a panel shows a "Panel deleted" toast with an Undo button, and the assistant checked in a browser that Undo restores the panel (4 panels, 3 after delete, 4 after Undo). A confirm on top of working undo would add friction, so nothing was changed.
+
+## Models and credits
+Requests used Kiro CLI and Kiro Web. Credits came from the included hackathon bonus pool. No paid plan, top-up or upgrade was used. The account meter lags, so exact spend is not claimed.
+
+## Limits
+These are Kiro-assisted, assistant-corrected contributions, not Kiro authorship of any whole product. Judges decide whether Kiro use is sufficient. Only listed use is claimed.
+
+## Source inspector and hostile-export check (assistant work)
+- Assistant-written: per-panel "View source passage" (original name, recovered raw text as plain text, choices with missing targets marked, macro/dynamic limitation notes) and a reader note on passages with unexecuted logic. Tests: tests/panelmancer-source-view.test.mjs (3), tests/panelmancer-hostile-export.test.mjs (4).
+- The hostile-input test found a real hole: the offline reader's chapter list put the raw panel id into an href (attribute breakout for stories over 12 panels). Fixed by escaping id and title; the test fails without the fix. No Kiro request was used for this step.
+
+## Sources (assistant-opened, per Sai's request)
+Twee 3 spec (IFTF), Extwee (MIT), RFC 8493 were opened and are listed in the README. No Kiro request used for this step. No research paper was found that this feature depends on, so none is cited.
+
+## Reversible link repair and source hash (Kiro draft, assistant implementation)
+- Assistant-written: `repairLink`, `restoreLink`, `repairedLinks` in model.js, the Repair link and Restore original controls in the source view, the repair list in the preservation report, and the SHA-256 of the imported text in useTwine.
+- Kiro CLI drafted tests/panelmancer-link-repair.test.mjs (13 tests, read-only request). Assistant mutation checks: six deliberate breaks of model.js (no repair record, repairing a non-missing link, repairing to an unknown panel, keeping repair after restore, accepting any repair origin, loose hash pattern) each made at least one test fail.
+- Browser check by the assistant: a Dead Soul copy with one added broken [[link]]. Repair retargeted it to Start and showed the original name; Restore original brought the missing marker back. The displayed hash equalled sha256sum of the file.
+- Limit: the hash covers the imported text as read. It does not claim the import is faithful, only which file was read. Repairs are a reviewer's choice and are recorded, never silent.

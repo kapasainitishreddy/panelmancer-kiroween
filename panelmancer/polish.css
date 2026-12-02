@@ -1,0 +1,18 @@
+:root{--bg:#f4f5f6;--surface:#fff;--white:#20282d;--sub:#5b6972;--line:#dce2e5;--accent:#c94b21;--display:var(--heading-font);--serif:var(--heading-font)}
+body,.shell{background:#f4f5f6;color:#20282d}.topbar{background:#ffffffde;backdrop-filter:blur(18px);border-color:#dfe5e8}.panel{background:#fff;border-color:#dfe5e8;border-radius:18px}.display,.serif{font-family:var(--heading-font);font-style:normal}.hero-sub{color:#596872}.field label{font-size:12px;color:#52636b}.input,.textarea,select{background:#f8fafb;border-color:#d9e2e6;color:#25313a;font-size:14px}.btn{min-height:44px;border-radius:11px;background:#c94b21;color:white}.btn.ghost,.btn.secondary{background:#f4f7f8;border-color:#d9e3e7;color:#34434d}.btn.danger{background:#ffefeb;color:#a33021}.panel-list{max-height:240px}.panel-item{background:#f6f8f9;border-color:#dfe5e7;color:#24343d}.panel-item.selected{border-color:#da7c58;background:#fff3ed}.panel-item small{color:#526772}.eyebrow{letter-spacing:0;text-transform:none;color:#5d6870}.reader{background:#eef1f3}.comic-panel{border-bottom-color:#edf2f4;color:white}.audit{background:#f5f8f9;border-color:#dfe6e9}.audit .warning{color:#a8430f}.callout{background:#f1f7f5;color:#3e6556}.footer{color:#5b6870}.pill{color:#5b6972;border-color:#d9e2e6;background:#fff}
+
+/* Keep light-theme button labels readable when shared dark-theme hover rules apply. */
+.btn:hover:not(:disabled){background:#a83b19;color:#fff}
+.btn.secondary:hover:not(:disabled),.btn.ghost:hover:not(:disabled){background:#e5edef;color:#25343e;border-color:#b8cbd3}
+.btn.danger:hover:not(:disabled){background:#ffe0d8;color:#922b1e}
+
+/* Native controls must match these intentionally light surfaces. */
+:root{color-scheme:light}
+
+/* Reader overlays use light text, not the light editor's muted eyebrow color. */
+.comic-caption .eyebrow{color:#d4e1e7;background:#101a23e6;padding:3px 5px;border-radius:3px}
+
+.preservation-diff{margin:14px 0;padding:14px 16px;border:1px solid #9aaeb2;border-radius:12px;background:#edf2f2;color:#26383b}.preservation-diff h4{margin:0 0 8px;font-size:13px}.preservation-diff p{font-size:12px;line-height:1.6;margin:6px 0}.preservation-diff .warning{color:#963c26;font-weight:600}
+
+.audit-notes{margin:8px 0;padding:2px 12px;border:1px solid #d9b9a8;border-radius:10px;background:#fff7f2}.audit-notes summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:13px;font-weight:600;color:#a8430f}.audit-notes .warning{margin:6px 0}
+.source-view{margin:8px 0 4px;border:1px solid #dfe5e8;border-radius:10px;padding:2px 12px;background:#f8fafb}.source-view summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:13px;font-weight:600}.source-raw{white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;font:12px/1.5 ui-monospace,Menlo,monospace;background:#fff;border:1px solid #dfe5e8;border-radius:8px;padding:10px}.source-limit{font-size:12px;color:#963c26;margin:6px 0}.comic-caption .source-limit{color:#ffd9a8;font-weight:600}
