@@ -20,5 +20,6 @@ These are author-prepared handoff tasks, not a record of Kiro execution.
 - [ ] Collect real user feedback and improve the primary workflow.
 - [ ] Finish independent category demo, source packaging and submission materials.
 - [x] Add the first-run two-sample choice with keyboard start, 390px fit, focus handoff to proof or missing route, and a browser acceptance.
+- [x] Add the read-only release audit to Restoration Proof with two-pass choice matching, scope rows, round-trip column, jump/rehearse actions and a deterministic CSV.
 
 Keep `main` unchanged until review. No automatic deployment, event submission or paid service activation.

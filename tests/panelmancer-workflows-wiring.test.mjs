@@ -35,7 +35,8 @@ test('offline cache includes the new modules and a bumped cache version', () => 
   assert.match(worker, /"panelmancer\/recovery\.js"/);
   assert.match(worker, /"panelmancer\/endings\.js"/);
   assert.match(worker, /"panelmancer\/postcard\.js"/);
-  assert.match(worker, /panelmancer-20261203-first-run-samples-v1/);
+  assert.match(worker, /"panelmancer\/audit\.js"/);
+  assert.match(worker, /panelmancer-20261203-release-audit-v1/);
 });
 
 test('first-run sample choice starts the existing workflows and hands focus to the next real step', () => {
@@ -187,4 +188,19 @@ test('local browser acceptance is documented and runnable without cloud Kiro', (
   assert.match(rehearsal, /First divergence/);
   assert.match(rehearsal, /Step back/);
   assert.match(doc, /panelmancer-route-rehearsal\.browser\.cjs/);
+});
+
+test('release audit is wired into Restoration Proof with a runnable browser acceptance', () => {
+  const app = read('panelmancer/app.js');
+  const doc = read('tests/BROWSER_ACCEPTANCE.md');
+  assert.match(app, /import \{buildReleaseAudit,flaggedRows,releaseAuditCsv\} from '\.\/audit\.js'/);
+  for (const id of ['releaseAuditHeading', 'releaseAuditCounts', 'releaseAuditList', 'releaseAuditDownload']) assert.match(app, new RegExp("id='" + id + "'|\\.id='" + id + "'"));
+  assert.match(app, /renderReleaseAudit\(auditHost,project,reimported,rehearsal\)/);
+  const browser = read('tests/panelmancer-release-audit.browser.cjs');
+  assert.match(browser, /PANELMANCER_BASE_URL/);
+  assert.match(browser, /#twineHistorical/);
+  assert.match(browser, /#twineAriadne/);
+  assert.match(browser, /#releaseAuditDownload/);
+  assert.match(browser, /kiroween\.panelmancer\.v2/);
+  assert.match(doc, /panelmancer-release-audit\.browser\.cjs/);
 });

@@ -133,3 +133,18 @@ is unavailable before repair. It repairs the preserved `Follow the loose thread`
 route to `Index`, verifies both split choices and paths, checks the source view
 still contains `[[Follow the loose thread->Margin]]`, then exports the offline
 reader and confirms the postcard dialog is available.
+## Release audit
+
+```sh
+PANELMANCER_BASE_URL=http://127.0.0.1:8080 node tests/panelmancer-release-audit.browser.cjs
+```
+
+This opens Restoration Proof on *Dead Soul* and checks the release audit reads
+20 preserved links, 4 macro-not-executed passages and 0 round-trip changes. It
+downloads the CSV and checks the fixed header, CRLF records, 24 data rows and the
+source SHA-256 and schema on every row, and confirms `kiroween.panelmancer.v2`
+is unchanged. On Ariadne it checks 4 preserved and 1 source gap, repairs
+`Follow the loose thread` to `Index`, confirms the source view still holds
+`Margin`, then checks 1 repaired row (`missing:Margin → Index`), `Index` and
+`Roof` newly reachable, the matching CSV row, **Rehearse** starting at Stacks,
+and **Open passage** selecting Stacks in the editor.

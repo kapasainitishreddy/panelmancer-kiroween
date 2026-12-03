@@ -9,6 +9,7 @@ import {exportTwee3} from './twee.js';
 import {buildRestorationProof,reimportProject} from './proof.js';
 import {createRouteRehearsal,rehearsalChoices,stepRouteRehearsal,stepBackRouteRehearsal,resetRouteRehearsal,rehearsalReport} from './rehearsal.js';
 import {endingRouteData,compareEndingRoutes} from './endings.js';
+import {buildReleaseAudit,flaggedRows,releaseAuditCsv} from './audit.js';
 import {createPortableArchive,readPortableArchive,MAX_ARCHIVE_BYTES} from './archive.js';
 import {parsePostcard,PostcardError,MAX_POSTCARD_BYTES} from './postcard.js';
 import {readRecovery,readRecoveryBytes,restoreRecoveryBytes,snapshotBeforeReplacement,restoreRecoverySnapshot} from './recovery.js';
@@ -726,6 +727,7 @@ function rehearsalDivergenceCard(divergence){
   return card;
 }
 function renderRouteRehearsal(host,project,reimported){
+  const api={start(){return false;}};
   host.replaceChildren();
   const section=document.createElement('section');
   section.className='rehearsal';
@@ -739,7 +741,7 @@ function renderRouteRehearsal(host,project,reimported){
   if(!Array.isArray(passages)||!passages.length){
     const empty=document.createElement('p');empty.className='proof-empty';
     empty.textContent='No source graph is stored for this project. Import a Twine/Twee source or reopen a portable archive to rehearse recorded routes.';
-    body.append(empty);return;
+    body.append(empty);return api;
   }
   let state=null;
   const render=()=>{
@@ -752,7 +754,7 @@ function renderRouteRehearsal(host,project,reimported){
         const option=document.createElement('option');option.value=passage.title;option.textContent=passage.title;if(passage.title==='Start')option.selected=true;select.append(option);
       }
       label.append(select);
-      const start=document.createElement('button');start.type='button';start.className='btn secondary';start.textContent='Start rehearsal';
+      const start=document.createElement('button');start.type='button';start.className='btn secondary';start.id='rehearsalStartBtn';start.textContent='Start rehearsal';
       start.addEventListener('click',()=>{try{state=createRouteRehearsal(project,reimported,{startTitle:select.value});render();}catch(error){toast(error.message);}});
       controls.append(label,start);body.append(controls);
       const hint=document.createElement('p');hint.className='muted';hint.style.fontSize='12px';
@@ -790,6 +792,73 @@ function renderRouteRehearsal(host,project,reimported){
     body.append(hops);
   };
   render();
+  api.start=title=>{
+    try{state=createRouteRehearsal(project,reimported,{startTitle:title});render();}
+    catch(error){toast(error.message);return false;}
+    section.scrollIntoView({block:'start',behavior:reducedMotion()?'auto':'smooth'});
+    (body.querySelector('.rehearsal-choices button')||body.querySelector('.rehearsal-status'))?.focus?.();
+    return true;
+  };
+  return api;
+}
+const AUDIT_LABELS={'source-gap':'Source gap',broken:'Broken',repaired:'Repaired',retargeted:'Retargeted',removed:'Removed',added:'Added','newly-reachable':'Newly reachable','macro-not-executed':'Macro not executed','unknown-dynamic':'Unknown dynamic',preserved:'Preserved'};
+function renderReleaseAudit(host,project,reimported,rehearsal){
+  host.replaceChildren();
+  const section=document.createElement('section');section.className='release-audit';section.setAttribute('aria-labelledby','releaseAuditHeading');
+  const heading=document.createElement('h3');heading.id='releaseAuditHeading';heading.textContent='Release audit';section.append(heading);
+  host.append(section);
+  let audit;
+  try{audit=buildReleaseAudit(project,reimported);}
+  catch(error){const p=document.createElement('p');p.className='warning';p.textContent='Release audit unavailable: '+error.message;section.append(p);return;}
+  if(!audit.hasSource){const p=document.createElement('p');p.className='proof-empty';p.textContent='No verified import is stored, so there is nothing to audit. Import a Twine or Twee source first.';section.append(p);return;}
+  const intro=document.createElement('p');intro.className='muted';
+  intro.textContent='Every verified source link, compared with your edits and a fresh Twee round-trip. Literal links are verified static evidence; macro and dynamic passages are listed as unverified scope.';
+  section.append(intro);
+  const counts=document.createElement('p');counts.className='release-audit-counts';counts.id='releaseAuditCounts';
+  const order=['preserved','repaired','retargeted','added','removed','source-gap','broken','newly-reachable','macro-not-executed','unknown-dynamic'];
+  counts.textContent=order.filter(key=>audit.counts[key]).map(key=>AUDIT_LABELS[key]+': '+audit.counts[key]).join(' · ')+' · Round-trip changes: '+audit.counts.roundTripChanged+(audit.roundTripAvailable?'':' (round-trip unavailable)');
+  section.append(counts);
+  const list=document.createElement('ul');list.className='release-audit-list';list.id='releaseAuditList';
+  const flagged=flaggedRows(audit);
+  if(!flagged.length){const li=document.createElement('li');li.textContent='All verified links are preserved and the round-trip matches.';list.append(li);}
+  for(const row of flagged){
+    const li=document.createElement('li');li.dataset.status=row.status;
+    const badge=document.createElement('span');badge.className='proof-status '+row.status;badge.textContent=AUDIT_LABELS[row.status]||row.status;
+    const text=document.createElement('span');
+    let line=row.passage;
+    if(row.kind==='choice')line+=' · “'+row.choice+'”'+(row.occurrence>1?' #'+row.occurrence:'')+': '+(row.sourceTarget||'(new)')+' → '+(row.currentTarget||'(removed)');
+    if(row.repairedFrom)line+=' · repaired from missing “'+row.repairedFrom+'”';
+    if(row.reachability==='newly-reachable'&&row.kind==='choice')line+=' · opens a newly reachable passage';
+    if(row.roundTrip==='changed')line+=' · round-trip: '+(row.roundTripTarget||'(none)');
+    if(row.note)line+=' · '+row.note;
+    text.textContent=' '+line+' ';
+    li.append(badge,text);
+    const panel=row.panelId?project.panels.find(item=>item.id===row.panelId):null;
+    if(panel){
+      const open=document.createElement('button');open.type='button';open.className='btn ghost';open.textContent='Open passage';
+      open.setAttribute('aria-label','Open passage '+panel.title);
+      open.addEventListener('click',()=>{$('#proofDialog').close();selected=panel.id;mode='edit';placing=false;render();$('#panelTitle')?.focus();});
+      li.append(open);
+    }
+    const sourcePassages=project.compatibility.sourceGraph.passages;
+    if(sourcePassages.some(passage=>passage.title===row.passage)&&rehearsal){
+      const rehearse=document.createElement('button');rehearse.type='button';rehearse.className='btn ghost';rehearse.textContent='Rehearse';
+      rehearse.setAttribute('aria-label','Rehearse from '+row.passage);
+      rehearse.addEventListener('click',()=>rehearsal.start(row.passage));
+      li.append(rehearse);
+    }
+    list.append(li);
+  }
+  section.append(list);
+  const save=document.createElement('button');save.type='button';save.className='btn secondary';save.id='releaseAuditDownload';save.textContent='Download release audit (CSV)';
+  save.addEventListener('click',()=>{
+    try{
+      const name='panelmancer-release-audit-'+((project.title||'story').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,50)||'story')+'.csv';
+      download(name,releaseAuditCsv(audit),'text/csv;charset=utf-8');
+      toast('Release audit downloaded: '+audit.rows.length+' rows.');
+    }catch(error){toast('Release audit export failed: '+error.message);}
+  });
+  section.append(save);
 }
 function showRestorationProof(){
   const dialog=$('#proofDialog'),body=$('#proofBody');
@@ -804,7 +873,10 @@ function showRestorationProof(){
     renderProof(body,proof,error);
     const rehearsalHost=document.createElement('div');
     body.prepend(rehearsalHost);
-    renderRouteRehearsal(rehearsalHost,project,reimported);
+    const rehearsal=renderRouteRehearsal(rehearsalHost,project,reimported);
+    const auditHost=document.createElement('div');
+    rehearsalHost.after(auditHost);
+    renderReleaseAudit(auditHost,project,reimported,rehearsal);
   },0);
 }
 $('#proofBtn').addEventListener('click',showRestorationProof);
