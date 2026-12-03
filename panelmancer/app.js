@@ -383,6 +383,16 @@ $('#exportBagBtn').addEventListener('click',async()=>{
 });
 let pendingArchive=null;
 let archiveSelection=0;
+function discardArchivePreview(){
+  archiveSelection++;
+  pendingArchive=null;
+  const status=$('#archivePreviewStatus');
+  if(status)status.hidden=true;
+  const error=$('#archivePreviewError');
+  if(error){error.hidden=true;error.textContent='';}
+  const dialog=$('#archivePreview');
+  if(dialog?.open)dialog.close();
+}
 function showArchivePreview(result){
   pendingArchive=result;
   const dialog=$('#archivePreview');
@@ -429,11 +439,7 @@ $('#archiveFile').addEventListener('change',async e=>{
   showArchivePreview(result);
  }catch(error){
   if(token!==archiveSelection)return;
-  pendingArchive=null;
-  const status=$('#archivePreviewStatus');
-  if(status)status.hidden=true;
-  const dialog=$('#archivePreview');
-  if(dialog?.open)dialog.close();
+  discardArchivePreview();
   toast('Archive import failed: '+error.message+' Your current project is unchanged.');
  }
  finally{e.target.value='';}
@@ -445,6 +451,7 @@ $('#archiveOpenBtn').addEventListener('click',()=>{
   try{
     const opened=replaceProject(pending.project,{reason:'portable archive import',label:'Portable archive imported',sourceInfo:pending.originalSource,success:`Portable archive reopened: ${pending.project.panels.length} passages${pending.originalSource?', inert original source reattached':''}. Integrity verified.`});
     if(opened){
+      archiveSelection++;
       pendingArchive=null;
       $('#archivePreview').close();
     }else if(error){
@@ -455,15 +462,11 @@ $('#archiveOpenBtn').addEventListener('click',()=>{
     if(error){error.textContent='The archive could not be opened: '+err.message+' Your current project is unchanged.';error.hidden=false;}
   }
 });
-$('#archiveCancelBtn').addEventListener('click',()=>{
-  pendingArchive=null;
-  $('#archivePreview').close();
-});
-$('#archivePreview').addEventListener('cancel',()=>{pendingArchive=null;});
+$('#archiveCancelBtn').addEventListener('click',()=>{discardArchivePreview();});
+$('#archivePreview').addEventListener('cancel',event=>{event.preventDefault();discardArchivePreview();});
 $('#archivePreview').addEventListener('close',()=>{
-  archiveSelection++;
-  pendingArchive=null;
-  document.querySelector('label[for="archiveFile"]')?.focus();
+  const dialog=$('#archivePreview');
+  if(dialog&&!dialog.open)document.querySelector('label[for="archiveFile"]')?.focus();
 });
 
 

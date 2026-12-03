@@ -33,7 +33,7 @@ test('offline cache includes the new modules and a bumped cache version', () => 
   assert.match(worker, /"panelmancer\/standalone\.js"/);
   assert.match(worker, /"panelmancer\/rehearsal\.js"/);
   assert.match(worker, /"panelmancer\/recovery\.js"/);
-  assert.match(worker, /panelmancer-20261202-archive-preview-race-v1/);
+  assert.match(worker, /panelmancer-20261202-archive-preview-dismiss-v1/);
 });
 
 test('first-run shortcut and summary-to-proof handoff are wired without replacing the project', () => {
@@ -87,6 +87,10 @@ test('archive import previews verified metadata before explicit open', () => {
   assert.match(app, /Checking archive/);
   assert.match(app, /openButton\.disabled=true/);
   assert.match(app, /archiveSelection\+\+/);
+  assert.match(app, /function discardArchivePreview/);
+  assert.match(app, /event\.preventDefault\(\);discardArchivePreview\(\)/);
+  assert.match(app, /addEventListener\('close',\(\)=>\{\s*const dialog=\$\('#archivePreview'\);\s*if\(dialog&&!dialog\.open\)/);
+  assert.doesNotMatch(app, /addEventListener\('close',\(\)=>\{\s*archiveSelection\+\+/);
   assert.match(app, /replaceProject\(pending\.project/);
   assert.match(app, /archivePreview.*addEventListener\('cancel'/);
 });

@@ -1,5 +1,15 @@
 # How Panelmancer used Kiro
 
+## Archive dismissal ordering follow-up · December 2, 2026
+
+Amazon Ergo only, from exact `ee05d8a2282bc3f18eea96e5e6f9fd16efbe2afd`. Real Chromium found a second ordering bug: after Cancel closed the preview, immediately selecting the file again never showed the preview. The queued `close` event incremented `archiveSelection` after the new request began, cancelling it.
+
+**Fix.** Token invalidation is now synchronous in the deliberate dismissal paths. A shared `discardArchivePreview()` increments the selection token, clears pending data and closes the dialog. The Cancel button calls it directly; Escape calls it from the `cancel` event with `preventDefault()`. Invalid selections and successful Open also invalidate synchronously. The queued `close` listener now only restores focus when the dialog is still closed; it never mutates selection or pending data. A new file selected immediately after Cancel therefore keeps its token and opens when verified. No wait was added to the browser test. Cache key is `panelmancer-20261202-archive-preview-dismiss-v1`.
+
+Verification: `npm test` 168/168, `npm run build` passes, `git diff --check` passes. The existing browser suite retains preview/latest-selection, immediate Cancel/Escape reselect, Open and corrupt scenarios; it is syntax-checked and ready for local Chromium, not executed here.
+
+Commit: this single local commit; final report gives exact HEAD and bundle hashes. Honest estimate: roughly **1–2 Kiro bonus credits**, not actual metered burn.
+
 ## Archive selection race follow-up · December 2, 2026
 
 Amazon Ergo only, from `f6189a3cf97ebceb4d24f25d2d1e7150df03bffa`. Real Chromium exposed a stale close-event race: selecting archive B while A's preview was open called `close()`, then reopened for B; the queued close event cleared B's pending archive and Open silently did nothing.
