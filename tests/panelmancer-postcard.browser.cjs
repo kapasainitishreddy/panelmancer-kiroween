@@ -95,13 +95,13 @@ async function run() {
 
   // Change the edition after a match, then use the already displayed jump.
   await page.click('.panel-item[data-select="p2"]');
-  await page.waitForFunction(() => document.getElementById('panelTitle').value === 'The answer');
+  await page.waitForFunction(() => document.getElementById('panelTitle').value === 'A door that remembers.');
   await page.fill('#storyTitle', 'Edited edition');
   const beforeStaleClick = await storageSnapshot(page);
   await page.click('#postcardResult button:has-text("Open passage")');
   await page.waitForFunction(() => document.getElementById('postcardStatus').textContent.includes('Stale edition'));
   assert(await page.locator('#postcardResult').textContent() === '', 'stale jump clears the old note and button');
-  assert(await page.locator('#panelTitle').inputValue() === 'The answer', 'stale jump does not change the current selection');
+  assert(await page.locator('#panelTitle').inputValue() === 'A door that remembers.', 'stale jump does not change the current selection');
   const afterStaleClick = await storageSnapshot(page);
   assert(JSON.stringify(afterStaleClick) === JSON.stringify(beforeStaleClick), 'stale jump does not write storage');
 
