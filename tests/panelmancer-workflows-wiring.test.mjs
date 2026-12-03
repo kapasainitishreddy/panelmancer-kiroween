@@ -32,7 +32,7 @@ test('offline cache includes the new modules and a bumped cache version', () => 
   assert.match(worker, /"panelmancer\/archive\.js"/);
   assert.match(worker, /"panelmancer\/standalone\.js"/);
   assert.match(worker, /"panelmancer\/rehearsal\.js"/);
-  assert.match(worker, /panelmancer-20261202-route-rehearsal/);
+  assert.match(worker, /panelmancer-20261202-first-run-v1/);
 });
 
 test('first-run shortcut and summary-to-proof handoff are wired without replacing the project', () => {
