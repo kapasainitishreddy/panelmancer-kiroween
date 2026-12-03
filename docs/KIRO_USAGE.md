@@ -1,5 +1,19 @@
 # How Panelmancer used Kiro
 
+## Reader postcards · December 3, 2026
+
+Amazon Ergo only, in a fresh worktree at exact `c91242d9a7863f7f7a86e375e9d64dccc95bc86f` on `feat/reader-postcards`. No network, push, deploy, PR or external service was used.
+
+**Reader.** `buildStandaloneHtml` now computes a versioned fingerprint before image inlining and embeds schema/version/key in the offline comic. Each panel has a **Note on this passage** action opening one accessible dialog. The reader can write up to 500 nonblank plain-text characters and explicitly download a JSON postcard. Nothing is saved, sent, tracked or auto-downloaded; the reader sends the file themselves. The runtime uses no `localStorage`, `fetch`, eval or external request.
+
+**Fingerprint.** `panelmancer/postcard.js` documents and implements a deterministic text-and-route projection: story title plus panel id, title, text, link label/target pairs and optional hotspot label/target. Images, effects, source notes, metadata and behavior rules are excluded. The key is `panelmancer-text-route-v1:` plus the existing synchronous pure `textFingerprint`; it is a non-cryptographic change detector, not an authenticity claim, and works from `file://` without Web Crypto.
+
+**Author review.** The Story map has a **Review reader postcard** disclosure. It reads at most 16 KB through the File API, validates schema/version/fingerprint/note/passage, and shows the note plus exact live passage only on a match. A direct **Open passage** jump uses the existing selection path. Stale editions, missing passages and malformed files are distinct errors and never call persistence or recovery. All card/note text is rendered with `textContent`.
+
+**Tests.** `tests/panelmancer-postcard.test.mjs` (6 tests) covers projection scope, determinism, note bounds, malformed/stale/missing-passage validation, embedded key/dialog, hostile HTML escaping, no storage/network and runtime syntax. `tests/panelmancer-postcard.browser.cjs` exports the real offline HTML, opens it via `file://`, writes/downloads a postcard, verifies no auto-download/external requests/storage, imports it in the studio, jumps to the passage, and checks stale/malformed errors with unchanged storage. Full `npm test` 180/180, `npm run build` passes, `git diff --check` passes. The browser script is syntax-checked and left for Codex/local Chromium. Cache key is `panelmancer-20261203-postcards-v1`.
+
+Commit: this single local commit on `feat/reader-postcards`; final report gives the full SHA and bundle hashes. Honest estimate: roughly **4–8 Kiro bonus credits**, not actual metered burn.
+
 ## Ending route comparison · December 2, 2026
 
 Amazon Ergo only, from exact `26f7182010b65e392a385daf855900dcd69d6f72`. One self-contained Story map feature: pick two endings in the open comic and see the last shared passage, exact split choices and both shortest explicit paths. No push, deploy or PR.

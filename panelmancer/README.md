@@ -55,6 +55,11 @@ Existing Twine converters such as [Twiddle](https://klembot.github.io/twiddle/) 
 3. Use **Step back** and **Reset** (native keyboard-operable buttons), then **Download rehearsal** for a deterministic JSON record of story/source hash (when available), cursors, hops and statuses. Path length is capped at 50 hops.
 4. On *Dead Soul*, a supported route stays equivalent. On the practice story, `Follow the missing page` shows `missing: Margin`; after the real editor repair, the same rehearsal shows the edited and round-trip hops at **Harbor** while the source hop remains `missing: Margin`.
 
+### Reader postcards
+1. In the exported offline HTML, choose **Note on this passage** on any panel, write up to 500 plain-text characters, then **Download postcard**. Nothing is saved or sent; send the JSON file to the author yourself.
+2. In the studio, open **Route map → Review reader postcard** and choose the JSON file (16 KB limit). A matching fingerprint shows the note and an **Open passage** jump. Stale editions and malformed files are rejected without draft or recovery writes.
+3. The versioned fingerprint covers story title plus each panel's id, title, text, link label/target pairs and optional hotspot label/target. Images, effects, notes, metadata and behavior rules are excluded. It is a deterministic non-cryptographic change detector, not a security or authenticity claim.
+
 ### Compare ending routes
 1. Open **Route map**, then use **Compare ending routes**. Pick two endings to see the last shared passage, the exact authored choices where the routes split, and both shortest explicit paths from the opening.
 2. Paths use valid static choices and hotspots, are deterministic and cycle-safe, and show real passage titles and choice labels. Unreachable endings are marked; one-ending and empty stories explain what is needed.

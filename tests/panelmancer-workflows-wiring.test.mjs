@@ -34,7 +34,8 @@ test('offline cache includes the new modules and a bumped cache version', () => 
   assert.match(worker, /"panelmancer\/rehearsal\.js"/);
   assert.match(worker, /"panelmancer\/recovery\.js"/);
   assert.match(worker, /"panelmancer\/endings\.js"/);
-  assert.match(worker, /panelmancer-20261202-ending-routes-v1/);
+  assert.match(worker, /"panelmancer\/postcard\.js"/);
+  assert.match(worker, /panelmancer-20261203-postcards-v1/);
 });
 
 test('first-run shortcut and summary-to-proof handoff are wired without replacing the project', () => {
@@ -113,6 +114,27 @@ test('ending route comparison is wired into the story map', () => {
   assert.match(browser, /Last shared passage: Common/);
   assert.match(browser, /Lost \(unreachable\)/);
 });
+test('reader postcards are wired through offline reader and author review', () => {
+  const page = read('panelmancer/index.html');
+  const app = read('panelmancer/app.js');
+  const standalone = read('panelmancer/standalone.js');
+  assert.match(page, /id="postcardReview"/);
+  assert.match(page, /id="postcardFile"/);
+  assert.match(page, /Review reader postcard/);
+  assert.match(app, /parsePostcard,PostcardError,MAX_POSTCARD_BYTES/);
+  assert.match(app, /Open passage/);
+  assert.match(app, /Stale edition/);
+  assert.match(standalone, /postcardKey/);
+  assert.match(standalone, /id="postcardDialog"/);
+  assert.match(standalone, /id="postcardNote"/);
+  assert.match(standalone, /postcardDownload/);
+  assert.match(standalone, /Private: nothing is saved or sent/);
+  const browser = read('tests/panelmancer-postcard.browser.cjs');
+  assert.match(browser, /postcardPassage/);
+  assert.match(browser, /Stale edition/);
+  assert.match(browser, /localStorage/);
+});
+
 test('local browser acceptance is documented and runnable without cloud Kiro', () => {
   const script = read('tests/panelmancer-workflows.browser.cjs');
   const doc = read('tests/BROWSER_ACCEPTANCE.md');

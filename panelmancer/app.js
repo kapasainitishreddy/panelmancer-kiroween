@@ -10,6 +10,7 @@ import {buildRestorationProof,reimportProject} from './proof.js';
 import {createRouteRehearsal,rehearsalChoices,stepRouteRehearsal,stepBackRouteRehearsal,resetRouteRehearsal,rehearsalReport} from './rehearsal.js';
 import {endingRouteData,compareEndingRoutes} from './endings.js';
 import {createPortableArchive,readPortableArchive,MAX_ARCHIVE_BYTES} from './archive.js';
+import {parsePostcard,PostcardError,MAX_POSTCARD_BYTES} from './postcard.js';
 import {readRecovery,readRecoveryBytes,restoreRecoveryBytes,snapshotBeforeReplacement,restoreRecoverySnapshot} from './recovery.js';
 import {registerCues,playCue,installAudioToggle} from '../shared/audio-cues.js';
 registerCues({flip:'assets/audio/flip.ogg',jump:'assets/audio/jump.ogg',open:'assets/audio/open.ogg',close:'assets/audio/close.ogg',export:'assets/audio/export.ogg'});
@@ -234,6 +235,33 @@ $('#panelEffect').addEventListener('change',e=>{panel().effect=e.target.value;pe
 $('#hotspotLabel').addEventListener('input',e=>{if(panel().hotspot){panel().hotspot.label=e.target.value;persist();const lbl=$('.hotspot-label');if(lbl)lbl.textContent=e.target.value;}});
 $('#targetPanel').addEventListener('change',e=>{const value=e.target.value;panel().hotspot=value?{x:panel().hotspot?.x??55,y:panel().hotspot?.y??35,label:panel().hotspot?.label||'Touch to continue',target:value}:null;persist();render();});
 $('#panelFilter').addEventListener('input',e=>{panelFilter=e.target.value;render();});
+$('#postcardFile').addEventListener('change',async e=>{
+  const file=e.target.files[0];if(!file)return;
+  const status=$('#postcardStatus'),result=$('#postcardResult');
+  result.replaceChildren();
+  try{
+    if(file.size>MAX_POSTCARD_BYTES)throw new PostcardError('malformed','Postcard is too large. The limit is '+MAX_POSTCARD_BYTES+' bytes.');
+    const card=parsePostcard(await file.text(),project);
+    status.textContent='Postcard matched this edition.';
+    const section=document.createElement('section');
+    const heading=document.createElement('h4');heading.textContent=card.passageTitle;
+    const note=document.createElement('p');note.className='postcard-note';note.textContent=card.note;
+    const jump=document.createElement('button');jump.type='button';jump.className='btn secondary';jump.textContent='Open passage';
+    jump.addEventListener('click',()=>{
+      selected=card.passageId;mode='edit';placing=false;render();
+      const target=document.getElementById('panel-'+card.passageId);
+      if(target)target.scrollIntoView({block:'start',behavior:reducedMotion()?'auto':'smooth'});
+      $('#panelTitle')?.focus();
+    });
+    section.append(heading,note,jump);result.append(section);
+  }catch(error){
+    status.textContent=error?.code==='stale-edition'
+      ? 'Stale edition: this postcard was written for different passage text or routes. It cannot be matched to the open project.'
+      : error?.code==='missing-passage'
+        ? 'This postcard points to a passage that is not in the open project.'
+        : 'Malformed postcard: '+error.message;
+  }finally{e.target.value='';}
+});
 $('#storyMapIssues')?.addEventListener('click',e=>{
   const b=e.target.closest('[data-open-panel]');if(!b)return;
   selected=b.dataset.openPanel;placing=false;mode='edit';render();

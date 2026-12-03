@@ -105,3 +105,16 @@ verifies the last shared passage (`Common`), the two authored split choices,
 both full paths, and the unavailable `Lost` ending. It also snapshots
 localStorage before and after comparison to prove that changing selections
 never writes editor state, then reloads to confirm the draft survives.
+## Reader postcard round-trip
+
+```sh
+PANELMANCER_BASE_URL=http://127.0.0.1:8080 node tests/panelmancer-postcard.browser.cjs
+```
+
+This exports the offline reader, opens the local `file://` HTML, writes a
+private note on a selected passage, and downloads the JSON postcard. It
+verifies the embedded fingerprint, passage id and note, no external requests,
+no reader localStorage use and no auto-download. Back in the studio it imports
+the postcard, checks the exact live passage and note, jumps through the
+existing selection path, and confirms draft/recovery storage is unchanged.
+It then checks stale-edition and malformed-file errors with no storage writes.
