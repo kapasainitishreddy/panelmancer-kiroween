@@ -32,7 +32,8 @@ test('offline cache includes the new modules and a bumped cache version', () => 
   assert.match(worker, /"panelmancer\/archive\.js"/);
   assert.match(worker, /"panelmancer\/standalone\.js"/);
   assert.match(worker, /"panelmancer\/rehearsal\.js"/);
-  assert.match(worker, /panelmancer-20261202-first-run-v1/);
+  assert.match(worker, /"panelmancer\/recovery\.js"/);
+  assert.match(worker, /panelmancer-20261202-recovery-v1/);
 });
 
 test('first-run shortcut and summary-to-proof handoff are wired without replacing the project', () => {
@@ -50,6 +51,18 @@ test('first-run shortcut and summary-to-proof handoff are wired without replacin
   assert.match(browser, /firstRunRestore/);
   assert.match(browser, /restorationProofBtn/);
   assert.match(browser, /proofCloseBtn/);
+});
+
+test('recovery slot is wired to validated replacement entry points', () => {
+  const page = read('panelmancer/index.html');
+  const app = read('panelmancer/app.js');
+  assert.match(page, /id="recoverBtn"/);
+  assert.match(page, /Recover previous project/);
+  assert.match(app, /snapshotBeforeReplacement,restoreRecoverySnapshot/);
+  assert.match(app, /function replaceProject/);
+  assert.match(app, /function refreshRecoveryAction/);
+  assert.match(app, /RECOVERY_KEY|readRecovery/);
+  assert.match(app, /Your current draft is now in the recovery slot/);
 });
 
 test('local browser acceptance is documented and runnable without cloud Kiro', () => {

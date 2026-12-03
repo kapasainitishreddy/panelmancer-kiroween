@@ -9,6 +9,7 @@ import {exportTwee3} from './twee.js';
 import {buildRestorationProof,reimportProject} from './proof.js';
 import {createRouteRehearsal,rehearsalChoices,stepRouteRehearsal,stepBackRouteRehearsal,resetRouteRehearsal,rehearsalReport} from './rehearsal.js';
 import {createPortableArchive,readPortableArchive,MAX_ARCHIVE_BYTES} from './archive.js';
+import {readRecovery,writeRecovery,snapshotBeforeReplacement,restoreRecoverySnapshot} from './recovery.js';
 import {registerCues,playCue,installAudioToggle} from '../shared/audio-cues.js';
 registerCues({flip:'assets/audio/flip.ogg',jump:'assets/audio/jump.ogg',open:'assets/audio/open.ogg',close:'assets/audio/close.ogg',export:'assets/audio/export.ogg'});
 installAudioToggle();
@@ -26,8 +27,46 @@ function warningsHtml(list){
   if (list.length <= 3) return items;
   return '<details class="audit-notes"><summary>' + list.length + ' source compatibility notes</summary>' + items + '</details>';
 }
-function remember(label){const old=structuredClone(project),oldSource=originalSource,oldSelected=selected,oldMode=mode;undoable(label,()=>{project=old;originalSource=oldSource;selected=oldSelected;mode=oldMode;placing=false;persist();render();});}
-function persist() { if (!save(KEY, project)) toast('Storage full: export this project to keep your changes.'); }
+function rememberState(label,old){undoable(label,()=>{project=old.project;originalSource=old.originalSource;selected=old.selected;mode=old.mode;placing=false;persist();render();});}
+function remember(label){rememberState(label,{project:structuredClone(project),originalSource,selected,mode});}
+function persist() { const ok = save(KEY, project); if (!ok) toast('Storage full: export this project to keep your changes.'); return ok; }
+function refreshRecoveryAction(){
+  const button=$('#recoverBtn');
+  if(!button)return null;
+  const snapshot=readRecovery();
+  button.hidden=!snapshot;
+  return snapshot;
+}
+function recoveryWhen(iso){
+  const date=new Date(iso);
+  return Number.isFinite(date.getTime())?date.toLocaleString():'an earlier session';
+}
+function replaceProject(next,{reason='replacement',label='Project replaced',sourceInfo=null,success=''}={}){
+  let valid;
+  try{
+    valid=snapshotBeforeReplacement(project,next,{reason,sourceAttached:Boolean(originalSource)});
+  }catch(error){
+    toast('Could not save a recovery copy, so your current project was left unchanged. Export JSON or a portable archive before replacing it. '+(error?.message||''));
+    return false;
+  }
+  const previous={project:structuredClone(project),originalSource,selected,mode,placing};
+  project=valid;
+  originalSource=sourceInfo||null;
+  selected=project.panels[0].id;
+  mode='edit';
+  placing=false;
+  if(!save(KEY,project)){
+    project=previous.project;originalSource=previous.originalSource;selected=previous.selected;mode=previous.mode;placing=previous.placing;
+    render();refreshRecoveryAction();
+    toast('The replacement could not be saved in this browser. Your existing draft is unchanged. Export it as JSON or a portable archive before trying again.');
+    return false;
+  }
+  rememberState(label,previous);
+  render();
+  refreshRecoveryAction();
+  if(success)toast(success);
+  return true;
+}
 function sourceEntryFor(p){
   const sv = project.compatibility?.sourceView; if (!sv || !p.sourceTitle) return null;
   return sv.find(e => e.title === p.sourceTitle) || sv.filter(e => p.sourceTitle.startsWith(e.title)).sort((x, y) => y.title.length - x.title.length)[0] || null;
@@ -276,12 +315,36 @@ $('#exportTweeBtn').addEventListener('click',()=>{
   playCue('export');
  }catch(error){toast('Twee 3 export failed: '+error.message);}
 });
-$('#importFile').addEventListener('change',async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>14*1024*1024)throw new Error('Comic files must be smaller than 14 MB.');const candidate=validateProject(JSON.parse(await file.text()));remember('Comic imported');project=candidate;originalSource=null;selected=project.panels[0].id;mode='edit';placing=false;persist();render();toast('Comic imported. Original source must be reattached for a complete BagIt package.');}catch(err){toast('Import failed: '+err.message);}e.target.value='';});
-$('#resetBtn').addEventListener('click',()=>{remember('Demo restored');project=validateProject(demo);originalSource=null;selected='p1';placing=false;mode='edit';persist();render();toast('Demo restored.');});
+$('#importFile').addEventListener('change',async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>14*1024*1024)throw new Error('Comic files must be smaller than 14 MB.');const candidate=validateProject(JSON.parse(await file.text()));replaceProject(candidate,{reason:'JSON import',label:'Comic imported',sourceInfo:null,success:'Comic imported. Original source must be reattached for a complete portable archive.'});}catch(err){toast('Import failed: '+err.message);}e.target.value='';});
+$('#resetBtn').addEventListener('click',()=>{replaceProject(validateProject(demo),{reason:'Restore demo',label:'Demo restored',sourceInfo:null,success:'Demo restored.'});});
+$('#recoverBtn').addEventListener('click',()=>{
+  const snapshot=readRecovery();
+  if(!snapshot){refreshRecoveryAction();toast('No valid recovery snapshot is available.');return;}
+  const sourceNote=snapshot.sourceAttached?' A source file was attached when this snapshot was made; its bytes were not stored and must be reattached for archive exports.':'';
+  if(!window.confirm(`Recover "${snapshot.project.title}" saved ${recoveryWhen(snapshot.savedAt)} before ${snapshot.reason}?\n\nYour current project will be placed in the recovery slot so you can switch back.${sourceNote}`))return;
+  let currentValid;
+  try{currentValid=validateProject(project);}catch(error){toast('Your current project is not valid, so recovery was not attempted. Export it before continuing.');return;}
+  const previous={project:structuredClone(currentValid),originalSource,selected,mode,placing};
+  let restored;
+  try{restored=restoreRecoverySnapshot(currentValid,snapshot,{currentSourceAttached:Boolean(originalSource)});}
+  catch(error){toast('Could not update the recovery slot. Your current project is unchanged. Export it before trying again. '+(error?.message||''));return;}
+  project=restored;originalSource=null;selected=project.panels[0].id;mode='edit';placing=false;
+  if(!save(KEY,project)){
+    project=previous.project;originalSource=previous.originalSource;selected=previous.selected;mode=previous.mode;placing=previous.placing;
+    try{writeRecovery(snapshot.project,{reason:snapshot.reason,sourceAttached:snapshot.sourceAttached,savedAt:snapshot.savedAt});}catch{}
+    render();refreshRecoveryAction();
+    toast('The recovered project could not be saved in this browser. Your existing draft is unchanged. Export it before trying again.');
+    return;
+  }
+  rememberState('Previous project recovered',previous);
+  render();refreshRecoveryAction();
+  toast('Previous project recovered. Your current draft is now in the recovery slot. '+(snapshot.sourceAttached?'The original source bytes were not stored; reattach the source file for archive exports.':''));
+});
 render();
+refreshRecoveryAction();
 
 // Revive text-based hypermedia card stacks with :: card headings and [[target]] links.
-$('#legacyFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>128*1024)throw new Error('Please use a text file under 128 KB.');const sourceText=await file.text();const parsed=parseLegacyScript(sourceText);remember('Legacy story imported');project=parsed;originalSource={name:file.name,mime:file.type||'text/plain',content:sourceText};if(project.compatibility&&globalThis.crypto?.subtle){try{const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(sourceText));project.compatibility.sourceSha256=[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('');}catch{}}selected=project.panels[0].id;mode='edit';placing=false;persist();render();toast('Legacy card stack revived as a webtoon.');}catch(err){toast('Legacy import: '+err.message);}finally{e.target.value='';}});
+$('#legacyFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>128*1024)throw new Error('Please use a text file under 128 KB.');const sourceText=await file.text();const parsed=parseLegacyScript(sourceText);const sourceInfo={name:file.name,mime:file.type||'text/plain',content:sourceText};if(parsed.compatibility&&globalThis.crypto?.subtle){try{const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(sourceText));parsed.compatibility.sourceSha256=[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('');}catch{}}replaceProject(parsed,{reason:'card-stack import',label:'Legacy story imported',sourceInfo,success:'Legacy card stack revived as a webtoon.'});}catch(err){toast('Legacy import: '+err.message);}finally{e.target.value='';}});
 $('#addCreatureBtn').addEventListener('click',()=>{if(project.panels.length>=MAX_PANELS)return toast(`Resource guard: maximum ${MAX_PANELS} panels.`);const creature=bestiary.find(c=>c.id===$('#creatureTemplate').value);if(!creature)return;const newId='lore-'+Math.random().toString(36).slice(2,9);const previous=panel();project.panels.push({id:newId,title:creature.tag+' — '+creature.name,text:`${creature.lore} ${creature.mechanic}`.slice(0,320),image:'assets/echo.svg',effect:'flicker',hotspot:null});if(!previous.hotspot)previous.hotspot={x:74,y:25,label:'Meet '+creature.name,target:newId};selected=newId;persist();render();toast('Encounter added; edit it into your own story.');});
 $('#exportHtmlBtn').addEventListener('click',async()=>{try{await busy('legacy-export',$('#reader'),()=>exportStandalone(project));toast('Offline interactive reader exported.');playCue('export');}catch(err){toast('HTML export failed: '+err.message);}});
 $('#exportBagBtn').addEventListener('click',async()=>{
@@ -303,10 +366,7 @@ $('#archiveFile').addEventListener('change',async e=>{
  try{
   if(file.size>MAX_ARCHIVE_BYTES)throw new Error('Archive exceeds the 50 MB import limit. Nothing was imported.');
   const result=await readPortableArchive(new Uint8Array(await file.arrayBuffer()));
-  remember('Portable archive imported');
-  project=result.project;originalSource=result.originalSource;selected=project.panels[0].id;mode='edit';placing=false;
-  persist();render();
-  toast(`Portable archive reopened: ${project.panels.length} passages${result.originalSource?', inert original source reattached':''}. Integrity verified.`);
+  replaceProject(result.project,{reason:'portable archive import',label:'Portable archive imported',sourceInfo:result.originalSource,success:`Portable archive reopened: ${result.project.panels.length} passages${result.originalSource?', inert original source reattached':''}. Integrity verified.`});
  }catch(error){toast('Archive import failed: '+error.message+' Your current project is unchanged.');}
  finally{e.target.value='';}
 });
@@ -611,9 +671,8 @@ async function useTwine(html, sourceInfo = null, sample = null) {
   if (sample?.note) next.sourceNotes += '\n\n' + sample.note;
   if (sample?.provenance) next.provenance = sample.provenance;
   if (next.compatibility && globalThis.crypto?.subtle) { try { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(html)); next.compatibility.sourceSha256 = [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join(''); } catch {} }
-  remember('Twine story imported');
-  project = next; originalSource = sourceInfo; selected = project.panels[0].id; mode = 'edit'; placing = false;
-  persist(); render(); showRestorationSummary();
+  const reason = sample ? 'credited sample restore' : 'Twine 1 import';
+  if (replaceProject(next, { reason, label: 'Twine story imported', sourceInfo, success: '' })) showRestorationSummary();
 }
 document.getElementById('twineFile').addEventListener('change', async e => {
   try { const file = e.target.files[0]; if (!file) return; if (file.size > 2_000_000) throw new Error('Maximum 2 MB.'); const sourceText=await file.text();await useTwine(sourceText,{name:file.name,mime:file.type||'text/html',content:sourceText}); }
@@ -651,9 +710,7 @@ function useExternalStory(next, label, success, sourceInfo = null) {
     (next.compatibility.issues||[]).join('\n\n')+
     '\n\nContinue with a reviewed static copy? Cancel keeps your current project unchanged.'
   ))return;
-  remember(label);
-  project=next;originalSource=sourceInfo;selected=project.panels[0].id;mode='edit';placing=false;
-  persist();render();toast(success);
+  replaceProject(next,{reason:label,label,sourceInfo,success});
 }
 document.getElementById('tweeFile').addEventListener('change',async e=>{
   try{const file=e.target.files[0];if(!file)return;if(file.size>2_000_000)throw new Error('Maximum 2 MB.');const sourceText=await file.text();useExternalStory(importTwee3(sourceText),'Twee 3 story imported','Twee 3 passages restored. Review the preservation report and source notes.',{name:file.name,mime:file.type||'text/plain',content:sourceText});}

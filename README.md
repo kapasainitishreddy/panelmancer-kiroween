@@ -62,6 +62,12 @@ Existing Twine converters such as [Twiddle](https://klembot.github.io/twiddle/) 
 
 Local browser acceptance for all three workflows is documented in `tests/BROWSER_ACCEPTANCE.md` and run with `node tests/panelmancer-workflows.browser.cjs` against a local server. It is intended for Codex/local Chromium because the Kiro remote browser cannot reach this sandbox. No cloud browser result is claimed here.
 
+### Same-browser project recovery
+1. Rename or edit a project, then choose **Restore demo** or import another source. Panelmancer first writes a validated recovery copy of the current editable project.
+2. If a valid recovery copy exists, **Recover previous project** appears. Confirm to swap: the current draft moves into the recovery slot and the previous project returns. Repeat to switch back.
+3. The slot stores editable project JSON only, never the separately imported raw archival source. If a source was attached, the confirmation and result say it must be reattached for archive exports.
+4. If storage is full or unavailable, replacement/recovery stops, the existing draft stays in place, and the message recommends exporting JSON or a portable archive.
+
 ## Shipped features
 | Area | What works |
 | --- | --- |

@@ -1,5 +1,17 @@
 # How Panelmancer used Kiro
 
+## Durable project recovery · December 2, 2026
+
+Amazon Ergo only, on `fix/project-recovery` from exact `9f73de121dcc67e3f163efb4101d66c0026d785e`. Customer-reported data-loss loop: rename a draft, reload, Restore demo, reload again, and the draft is gone because undo is memory-only. No push, deploy or PR.
+
+**Implementation.** `panelmancer/recovery.js` owns one localStorage slot (`kiroween.panelmancer.recovery.v1`) containing a validated editable project, reason, timestamp and a source-attached boolean. `snapshotBeforeReplacement` validates the incoming project first, then the current draft, then writes the slot; any failure aborts replacement before live or recovery state changes. `app.js` routes Restore demo, Twine 1/sample, Twee/Twine 2, legacy card-stack, JSON and portable-archive replacements through one `replaceProject` helper, which also handles live-save failure by reverting memory and keeping the draft. A confirmed **Recover previous project** action performs a swap: the current draft moves into the slot and the snapshot returns. Repeat recovery swaps back. The raw archival source is never written; `originalSource` is cleared on recovery and the confirmation/result say when it must be reattached. Quota or live-save failures keep the existing draft and recommend JSON/portable-archive export instead of showing success. Ordinary autosave and in-memory undo are unchanged.
+
+**UI/cache.** `index.html` adds the hidden-by-default native recovery button beside Restore demo. `service-worker.js` caches `recovery.js` and bumps `CACHE` to `panelmancer-20261202-recovery-v1`; the pinned wiring assertion is updated.
+
+**Tests.** `tests/panelmancer-recovery.test.mjs` (6 tests) covers draft → demo → reload → recover → swap, raw-source exclusion, invalid incoming project leaving live/recovery untouched, quota failure preserving both states, and invalid snapshot handling. `tests/panelmancer-workflows-wiring.test.mjs` covers the button, helper and cache. Full `npm test` 163/163, `npm run build` passes, `git diff --check` passes. No browser run was needed for this storage-logic change; the existing local Chromium acceptance scripts remain the UI path.
+
+Commit: this single local commit on `fix/project-recovery`; final report gives the exact HEAD and incremental bundle hashes. Honest estimate: roughly **3–6 Kiro bonus credits**, not actual metered burn.
+
 ## First-run restore shortcut · December 2, 2026
 
 Amazon Ergo only, on `fix/first-run-restore-shortcut` from exact `0bea0d80f44418b403c85ac0f398ab2d85a16ec7`. Tightly scoped first-run usability fix; no push, deploy or PR.
