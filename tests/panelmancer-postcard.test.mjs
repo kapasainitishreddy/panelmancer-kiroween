@@ -83,6 +83,9 @@ test('parsePostcard accepts a matching card and rejects malformed, stale and mis
   const edited = project();
   edited.panels[0].text = 'Changed after the postcard was written.';
   assert.throws(() => parsePostcard(JSON.stringify(card), edited), error => error instanceof PostcardError && error.code === 'stale-edition');
+  const retitled = project();
+  retitled.title = 'Edited edition';
+  assert.throws(() => parsePostcard(JSON.stringify(card), retitled), error => error instanceof PostcardError && error.code === 'stale-edition');
 });
 
 test('offline reader embeds the fingerprint and a private per-passage note form without storage or network', async () => {

@@ -1,5 +1,15 @@
 # How Panelmancer used Kiro
 
+## Postcard revalidation follow-up · December 3, 2026
+
+Amazon Ergo only, in a fresh worktree from exact candidate `ebcd84948e6ddb5fdb2ad96cccdf82ca06a5e089`. Independent 390px Chromium found two ordering issues: a displayed Open passage jump still used the old match after the story title changed, and rapid file inputs could let an earlier async read replace a newer result.
+
+**Fix.** `app.js` keeps the raw imported card text in the match closure. **Open passage** now re-runs `parsePostcard(raw, project)` against the current project before changing selection; a mismatch clears the note/button and shows the existing stale-edition message without a jump or storage write. A `postcardSelection` token makes file reads last-selection-wins: only the latest read may render a result or error. The happy path and no-write semantics are unchanged. Cache key is `panelmancer-20261203-postcards-revalidated-v1`.
+
+**Tests.** The Node suite adds a title-change stale assertion. `tests/panelmancer-postcard.browser.cjs` now matches a card, changes the story title, selects another passage, clicks the already displayed Open passage, and verifies the stale message, cleared note, unchanged selection and unchanged storage. It then repeats the stale import and malformed checks. Full `npm test` 180/180, `npm run build` passes, `git diff --check` passes. The browser script is syntax-checked and left for local Chromium.
+
+Commit: this single local commit on `fix/postcard-revalidation`; final report gives full HEAD and bundle hashes. Honest estimate: roughly **1–2 Kiro bonus credits**, not actual metered burn.
+
 ## Reader postcards · December 3, 2026
 
 Amazon Ergo only, in a fresh worktree at exact `c91242d9a7863f7f7a86e375e9d64dccc95bc86f` on `feat/reader-postcards`. No network, push, deploy, PR or external service was used.
@@ -10,7 +20,7 @@ Amazon Ergo only, in a fresh worktree at exact `c91242d9a7863f7f7a86e375e9d64dcc
 
 **Author review.** The Story map has a **Review reader postcard** disclosure. It reads at most 16 KB through the File API, validates schema/version/fingerprint/note/passage, and shows the note plus exact live passage only on a match. A direct **Open passage** jump uses the existing selection path. Stale editions, missing passages and malformed files are distinct errors and never call persistence or recovery. All card/note text is rendered with `textContent`.
 
-**Tests.** `tests/panelmancer-postcard.test.mjs` (6 tests) covers projection scope, determinism, note bounds, malformed/stale/missing-passage validation, embedded key/dialog, hostile HTML escaping, no storage/network and runtime syntax. `tests/panelmancer-postcard.browser.cjs` exports the real offline HTML, opens it via `file://`, writes/downloads a postcard, verifies no auto-download/external requests/storage, imports it in the studio, jumps to the passage, and checks stale/malformed errors with unchanged storage. Full `npm test` 180/180, `npm run build` passes, `git diff --check` passes. The browser script is syntax-checked and left for Codex/local Chromium. Cache key is `panelmancer-20261203-postcards-v1`.
+**Tests.** `tests/panelmancer-postcard.test.mjs` (6 tests) covers projection scope, determinism, note bounds, malformed/stale/missing-passage validation, embedded key/dialog, hostile HTML escaping, no storage/network and runtime syntax. `tests/panelmancer-postcard.browser.cjs` exports the real offline HTML, opens it via `file://`, writes/downloads a postcard, verifies no auto-download/external requests/storage, imports it in the studio, jumps to the passage, and checks stale/malformed errors with unchanged storage. Full `npm test` 180/180, `npm run build` passes, `git diff --check` passes. The browser script is syntax-checked and left for Codex/local Chromium. Cache key is `panelmancer-20261203-postcards-revalidated-v1`.
 
 Commit: this single local commit on `feat/reader-postcards`; final report gives the full SHA and bundle hashes. Honest estimate: roughly **4–8 Kiro bonus credits**, not actual metered burn.
 
