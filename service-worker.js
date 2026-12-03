@@ -1,5 +1,5 @@
 /* Panelmancer: public assets only. Personal documents never enter this cache. */
-const CACHE="panelmancer-20261202-archive-preview-dismiss-v1",PREFIX="panelmancer-";
+const CACHE="panelmancer-20261202-ending-routes-v1",PREFIX="panelmancer-";
 const FILES=[
   "ATTRIBUTION.md",
   "MEDIA_REVIEW.json",
@@ -12,6 +12,7 @@ const FILES=[
   "package.json",
   "panelmancer/app.js",
   "panelmancer/archive.js",
+  "panelmancer/endings.js",
   "panelmancer/assets/audio/close.ogg",
   "panelmancer/assets/audio/export.ogg",
   "panelmancer/assets/audio/flip.ogg",

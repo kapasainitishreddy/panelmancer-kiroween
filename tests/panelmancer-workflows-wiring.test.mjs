@@ -33,7 +33,8 @@ test('offline cache includes the new modules and a bumped cache version', () => 
   assert.match(worker, /"panelmancer\/standalone\.js"/);
   assert.match(worker, /"panelmancer\/rehearsal\.js"/);
   assert.match(worker, /"panelmancer\/recovery\.js"/);
-  assert.match(worker, /panelmancer-20261202-archive-preview-dismiss-v1/);
+  assert.match(worker, /"panelmancer\/endings\.js"/);
+  assert.match(worker, /panelmancer-20261202-ending-routes-v1/);
 });
 
 test('first-run shortcut and summary-to-proof handoff are wired without replacing the project', () => {
@@ -93,6 +94,24 @@ test('archive import previews verified metadata before explicit open', () => {
   assert.doesNotMatch(app, /addEventListener\('close',\(\)=>\{\s*archiveSelection\+\+/);
   assert.match(app, /replaceProject\(pending\.project/);
   assert.match(app, /archivePreview.*addEventListener\('cancel'/);
+});
+test('ending route comparison is wired into the story map', () => {
+  const page = read('panelmancer/index.html');
+  const app = read('panelmancer/app.js');
+  assert.match(page, /id="endingRoutes"/);
+  assert.match(page, /id="endingA"/);
+  assert.match(page, /id="endingB"/);
+  assert.match(page, /id="compareEndings"/);
+  assert.match(page, /id="endingRouteResult"/);
+  assert.match(page, /Editorial conditional rules and imported macros are not executed/);
+  assert.match(app, /endingRouteData,compareEndingRoutes/);
+  assert.match(app, /function renderEndingRoutes/);
+  assert.match(app, /function renderEndingComparison/);
+  assert.match(app, /result\.focus\(\)/);
+  const browser = read('tests/panelmancer-ending-routes.browser.cjs');
+  assert.match(browser, /The Two Lanterns/);
+  assert.match(browser, /Last shared passage: Common/);
+  assert.match(browser, /Lost \(unreachable\)/);
 });
 test('local browser acceptance is documented and runnable without cloud Kiro', () => {
   const script = read('tests/panelmancer-workflows.browser.cjs');

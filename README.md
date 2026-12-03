@@ -50,6 +50,11 @@ Existing Twine converters such as [Twiddle](https://klembot.github.io/twiddle/) 
 3. Use **Step back** and **Reset** (native keyboard-operable buttons), then **Download rehearsal** for a deterministic JSON record of story/source hash (when available), cursors, hops and statuses. Path length is capped at 50 hops.
 4. On *Dead Soul*, a supported route stays equivalent. On the practice story, `Follow the missing page` shows `missing: Margin`; after the real editor repair, the same rehearsal shows the edited and round-trip hops at **Harbor** while the source hop remains `missing: Margin`.
 
+### Compare ending routes
+1. Open **Route map**, then use **Compare ending routes**. Pick two endings to see the last shared passage, the exact authored choices where the routes split, and both shortest explicit paths from the opening.
+2. Paths use valid static choices and hotspots, are deterministic and cycle-safe, and show real passage titles and choice labels. Unreachable endings are marked; one-ending and empty stories explain what is needed.
+3. The comparison is read-only. Changing selections never writes editor state or storage, and editorial conditional rules and imported macros are explicitly out of scope.
+
 ### Editorial boolean behavior
 1. Open **Editorial behavior rules** in the panel editor and choose **Add boolean rule**.
 2. Give the rule a flag name, a label, and true/false path text. Optionally choose a destination for either path. Rules are bounded (4 per panel, 32 per project) and marked editorial; source macros and scripts remain inert.

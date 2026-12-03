@@ -8,6 +8,7 @@ import {importTwine1,inspectTwine1,importTwee3,importTwine2HTML} from './legacy.
 import {exportTwee3} from './twee.js';
 import {buildRestorationProof,reimportProject} from './proof.js';
 import {createRouteRehearsal,rehearsalChoices,stepRouteRehearsal,stepBackRouteRehearsal,resetRouteRehearsal,rehearsalReport} from './rehearsal.js';
+import {endingRouteData,compareEndingRoutes} from './endings.js';
 import {createPortableArchive,readPortableArchive,MAX_ARCHIVE_BYTES} from './archive.js';
 import {readRecovery,readRecoveryBytes,restoreRecoveryBytes,snapshotBeforeReplacement,restoreRecoverySnapshot} from './recovery.js';
 import {registerCues,playCue,installAudioToggle} from '../shared/audio-cues.js';
@@ -279,12 +280,82 @@ $('#upBtn').addEventListener('click',()=>move(-1));$('#downBtn').addEventListene
 $('#modeBtn').addEventListener('click',()=>{mode=mode==='edit'?'read':'edit';placing=false;playCue(mode==='read'?'open':'close');render();});
 let mapOpen=false;
 $('#mapBtn').addEventListener('click',()=>{mapOpen=!mapOpen;renderStoryMap();});
+function endingPathBlock(route){
+  const section=document.createElement('section');section.className='ending-path';
+  const heading=document.createElement('h4');heading.textContent=route.title;section.append(heading);
+  const list=document.createElement('ol');
+  for(const step of route.path.steps){
+    const item=document.createElement('li');
+    item.textContent=step.fromTitle+' —'+step.label+(step.kind==='hotspot'?' (hotspot)':'')+'→ '+step.toTitle;
+    list.append(item);
+  }
+  section.append(list);
+  return section;
+}
+function renderEndingComparison(moveFocus){
+  const result=$('#endingRouteResult');if(!result)return;
+  result.replaceChildren();
+  const data=compareEndingRoutes(project,$('#endingA').value,$('#endingB').value);
+  const add=(text,className)=>{const p=document.createElement('p');p.textContent=text;if(className)p.className=className;result.append(p);};
+  if(data.state==='empty')add('No passages yet. Import a story to compare ending routes.');
+  else if(data.state==='insufficient'){
+    const title=data.endings[0]?.title;
+    add(title?'Only one ending: “'+title+'”. Add another passage with no choices or hotspot to compare routes.':'No endings yet. A passage with no choices or hotspot is an ending.');
+  }else if(data.state==='same')add('Choose two different endings to compare.');
+  else if(data.state==='select')add('Choose two endings.');
+  else if(data.state==='invalid')add('Those endings are no longer in the project. Choose again.');
+  else if(data.state==='unavailable'){
+    const missing=[!data.a.path?data.a.title:null,!data.b.path?data.b.title:null].filter(Boolean);
+    add('No explicit path from the opening to '+missing.join(' or ')+'.');
+    if(data.a.path)result.append(endingPathBlock(data.a));
+    if(data.b.path)result.append(endingPathBlock(data.b));
+    add('No shared route to compare.');
+  }else{
+    add('Last shared passage: '+data.shared.title,'ending-shared');
+    const aStep=data.split.a,bStep=data.split.b;
+    add('Split at '+data.split.fromTitle+': '+data.a.title+' takes “'+(aStep?.label||'ending')+'” → '+(aStep?.toTitle||data.a.title)+'; '+data.b.title+' takes “'+(bStep?.label||'ending')+'” → '+(bStep?.toTitle||data.b.title)+'.','ending-split');
+    result.append(endingPathBlock(data.a),endingPathBlock(data.b));
+  }
+  if(moveFocus)result.focus();
+  const host=$('#endingRoutes');if(host)host.dataset.rendered='true';
+}
+function renderEndingRoutes(){
+  const host=$('#endingRoutes');if(!host)return;
+  const aSelect=$('#endingA'),bSelect=$('#endingB'),button=$('#compareEndings');
+  const data=endingRouteData(project);
+  const previousA=aSelect.value,previousB=bSelect.value;
+  const signature=JSON.stringify(project.panels.map(panel=>[panel.id,panel.title,(panel.links||[]).map(link=>[link.label,link.target]),panel.hotspot?[panel.hotspot.label,panel.hotspot.target]:null]));
+  if(host.dataset.signature!==signature){
+    aSelect.replaceChildren();bSelect.replaceChildren();
+    for(const ending of data.endings){
+      for(const select of [aSelect,bSelect]){
+        const option=document.createElement('option');
+        option.value=ending.id;
+        option.textContent=ending.title+(ending.unreachable?' (unreachable)':'');
+        select.append(option);
+      }
+    }
+    host.dataset.signature=signature;
+    host.dataset.rendered='false';
+  }
+  if(data.endings.some(ending=>ending.id===previousA))aSelect.value=previousA;
+  else if(data.endings[0])aSelect.value=data.endings[0].id;
+  if(data.endings.some(ending=>ending.id===previousB))bSelect.value=previousB;
+  else if(data.endings[1])bSelect.value=data.endings[1].id;
+  const canCompare=data.endings.length>=2;
+  aSelect.disabled=!canCompare;bSelect.disabled=!canCompare;button.disabled=!canCompare;
+  if(host.dataset.rendered!=='true'||!$('#endingRouteResult').children.length)renderEndingComparison(false);
+}
+$('#compareEndings').addEventListener('click',()=>renderEndingComparison(true));
+$('#endingA').addEventListener('change',()=>renderEndingComparison(false));
+$('#endingB').addEventListener('change',()=>renderEndingComparison(false));
 const NODE_W=132,NODE_H=44,ROW_H=74,COL_W=150,PAD=14;
 function renderStoryMap(){
   const section=$('#storyMap');if(!section)return;
   section.hidden=!mapOpen;
   $('#mapBtn').textContent=mapOpen?'Hide route map':'Route map';
   if(!mapOpen)return;
+  renderEndingRoutes();
   let graph;
   try{graph=storyGraph(project);}catch(error){$('#storyMapMeta').textContent='Route map unavailable: '+error.message;$('#storyMapSvg').innerHTML='';return;}
   const {nodes,edges,rows,maxLanes,audit}=graph;

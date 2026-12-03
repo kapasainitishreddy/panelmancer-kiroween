@@ -14,6 +14,13 @@ export function safeImage(value) {
   if (value.length <= 3000000 && /^data:image\/(png|jpeg|webp|avif);base64,[a-zA-Z0-9+/=\s]+$/.test(value)) return value;
   return 'assets/relay.svg';
 }
+export function panelEdges(panel) {
+  return [
+    ...(Array.isArray(panel?.links) ? panel.links : []).map((link, index) => ({ link, linkIndex: index, kind: 'choice' })),
+    ...(panel?.hotspot ? [{ link: panel.hotspot, linkIndex: -1, kind: 'hotspot' }] : [])
+  ];
+}
+
 /**
  * Resource guard for in-browser editing, local saves and offline export.
  * Full story graphs are supported up to this many panels; larger inputs are
@@ -352,10 +359,7 @@ export function preservationDiff(sourcePassages, project) {
 export function auditProject(project) {
   const ids = new Set(project.panels.map(p => p.id)), reached = new Set(), broken = [], omittedLinks = [];
   const omittedTargets = new Set((project.excerpt && project.excerpt.omittedTargets) || []);
-  const edges = panel => [
-    ...(panel.links || []).map((link, index) => ({link, linkIndex:index})),
-    ...(panel.hotspot ? [{link:panel.hotspot, linkIndex:-1}] : [])
-  ];
+  const edges = panel => panelEdges(panel);
   for (const panel of project.panels) for (const {link, linkIndex} of edges(panel)) {
     if (!ids.has(link.target)) {
       const entry = { from: panel.title, label: link.label, target: link.target, panelId: panel.id, ...(linkIndex >= 0 ? {linkIndex} : {}) };
@@ -378,7 +382,7 @@ export function storyGraph(project) {
   if (!project || !Array.isArray(project.panels) || !project.panels.length) throw new Error('Provide a project with panels.');
   const audit = auditProject(project);
   const byId = new Map(project.panels.map(p => [p.id, p]));
-  const edgesOf = p => [...(p.links || []), ...(p.hotspot ? [p.hotspot] : [])];
+  const edgesOf = p => panelEdges(p).map(edge => edge.link);
   const depth = new Map([[project.panels[0].id, 0]]);
   const queue = [project.panels[0].id];
   while (queue.length) {

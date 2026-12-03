@@ -13,6 +13,7 @@ These are author-prepared handoff tasks, not a record of Kiro execution.
 - [x] Add local Playwright acceptance (`tests/panelmancer-workflows.browser.cjs`) for Codex to run against the exact commit.
 - [x] Add Route Rehearsal inside Restoration Proof with source/edited/round-trip hops, first-divergence card, bounded path, keyboard controls and deterministic download.
 - [x] Add a durable same-browser recovery slot with validated replacement, confirmed swap and storage-failure guidance.
+- [x] Add deterministic ending route comparison to the Story map with split choices, paths, unavailable states and a 390px browser regression.
 - [ ] Run live-origin cross-browser and real-device acceptance tests.
 - [ ] Collect real user feedback and improve the primary workflow.
 - [ ] Finish independent category demo, source packaging and submission materials.

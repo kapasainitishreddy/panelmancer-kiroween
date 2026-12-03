@@ -1,5 +1,17 @@
 # How Panelmancer used Kiro
 
+## Ending route comparison · December 2, 2026
+
+Amazon Ergo only, from exact `26f7182010b65e392a385daf855900dcd69d6f72`. One self-contained Story map feature: pick two endings in the open comic and see the last shared passage, exact split choices and both shortest explicit paths. No push, deploy or PR.
+
+**Model.** `panelmancer/endings.js` reuses `panelEdges`, the same authored-link/hotspot definition as `auditProject` and `storyGraph`. It computes deterministic breadth-first shortest paths from the opening with visited-node cycle protection, identifies endings by the audit definition, and returns the longest shared path prefix plus the two split steps. Unreachable, same, one-ending and empty states are explicit. The comparison is read-only: no persistence calls, no project mutation, no second editor. Editorial conditional rules and imported macros are labeled out of scope.
+
+**UI.** The Story map now contains a compact **Compare ending routes** section with native selects and button, real passage titles/choice labels, hotspot labels, last-shared and split cards, both paths, and unavailable-ending copy. It uses existing light-theme styles, wraps to one column on mobile, and focuses the result on keyboard compare. Cache key is `panelmancer-20261202-ending-routes-v1`.
+
+**Tests.** `tests/panelmancer-ending-routes.test.mjs` (5 tests) covers deterministic paths, cycle safety, exact split labels, hotspot steps, unreachable/same/one-ending/empty states and project immutability. `tests/panelmancer-ending-routes.browser.cjs` imports an original synthetic two-ending Twee at 390px, verifies the first split and both paths, checks the unavailable ending, proves localStorage is unchanged across selections, and reloads to confirm the draft survives. Full `npm test` 174/174, `npm run build` passes, `git diff --check` passes. The browser script is syntax-checked and ready for local Chromium; it was not executed here.
+
+Commit: this single local commit; final report gives exact HEAD and bundle hashes. Honest estimate: roughly **3–6 Kiro bonus credits**, not actual metered burn.
+
 ## Archive dismissal ordering follow-up · December 2, 2026
 
 Amazon Ergo only, from exact `ee05d8a2282bc3f18eea96e5e6f9fd16efbe2afd`. Real Chromium found a second ordering bug: after Cancel closed the preview, immediately selecting the file again never showed the preview. The queued `close` event incremented `archiveSelection` after the new request began, cancelling it.

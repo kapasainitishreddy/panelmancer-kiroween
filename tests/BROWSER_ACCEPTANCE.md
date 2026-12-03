@@ -93,3 +93,15 @@ unchanged and no undo entry appears. After reload, **Recover previous project**
 restores the edited draft. It then makes a genuine edit, replaces again, and
 confirms that edit is recoverable. This guards the one-slot recovery contract
 against a repeated demo reset overwriting the only prior draft.
+## Ending route comparison (390x844)
+
+```sh
+PANELMANCER_BASE_URL=http://127.0.0.1:8080 node tests/panelmancer-ending-routes.browser.cjs
+```
+
+This imports an original synthetic two-ending Twee story at 390px, opens the
+Story map, and compares **Dawn End** with **Dusk End** using the keyboard. It
+verifies the last shared passage (`Common`), the two authored split choices,
+both full paths, and the unavailable `Lost` ending. It also snapshots
+localStorage before and after comparison to prove that changing selections
+never writes editor state, then reloads to confirm the draft survives.
