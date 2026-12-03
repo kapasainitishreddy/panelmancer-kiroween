@@ -64,8 +64,10 @@ function install(){
   images();new MutationObserver(images).observe(document.body,{childList:true,subtree:true});
   if(document.querySelector('meta[name="standalone-product"]')&&'serviceWorker' in navigator&&location.protocol!=='file:'){
     navigator.serviceWorker.register(new URL('service-worker.js',base)).then(reg=>{
-      reg.addEventListener('updatefound',()=>{const worker=reg.installing;worker?.addEventListener('statechange',()=>{
-        if(worker.state==='installed'&&navigator.serviceWorker.controller)tell('An updated app is ready. Save your work, then close and reopen this product.');
+      // The new worker activates only after its full pre-cache succeeds. This
+      // tab is never reloaded for it; the update applies on the next navigation.
+      reg.addEventListener('updatefound',()=>{const worker=reg.installing,upgrade=Boolean(navigator.serviceWorker.controller);worker?.addEventListener('statechange',()=>{
+        if(worker.state==='activated'&&upgrade)tell('An updated app is installed. Your saved draft is kept; the update loads the next time you open or reload this page.');
       });});
     }).catch(()=>tell('Offline caching is unavailable. The app still works while this page is open.'));
   }

@@ -1,5 +1,17 @@
 # How Panelmancer used Kiro
 
+## App worker upgrade gap · December 3, 2026
+
+Model: Claude Opus 5.5 in Kiro Web, in a fresh local worktree from exact deployed `90d44f538a8250ef46858cb426fe57f52745dd7d` on `fix/worker-upgrade`. No network, dependency, push, deploy, PR or external service.
+
+**Cause.** A returning in-app browser showed the pre-audit document on an ordinary reload. The deployed `service-worker.js` serves `index.html` cache-first and never called `skipWaiting`. A new worker therefore stayed waiting while any controlled tab was open, and a reload does not release it, so the old cached release kept serving.
+
+**Fix.** The install handler pre-caches the full public allowlist with `cache:'reload'` requests, so a stale HTTP cache cannot supply old files. It calls `self.skipWaiting()` only after `addAll` succeeds. A failed install never activates, and the previous worker and cache keep serving. There is no `clients.claim()`, forced reload or storage access: open tabs keep their document and load the new release on their next navigation. `bootstrap.js` now shows "An updated app is installed. Your saved draft is kept; the update loads the next time you open or reload this page." when the worker activates, replacing the "close and reopen" notice. Tabs still running the deployed code show the old notice once during this first upgrade. The allowlist, fetch handler, controls and footage are unchanged. Cache key is `panelmancer-20261203-worker-upgrade-v1`.
+
+**Tests.** `tests/panelmancer-worker-upgrade.test.mjs` (8 tests) runs the real `service-worker.js` in a simulated worker scope. It checks full-allowlist `reload` fetches and `skipWaiting` only after every file is stored. A 500 or a network outage leaves no partial cache, no `skipWaiting` and the old cache intact. `activate` removes only older Panelmancer caches. Navigation is served from the new cache online and offline. Query, non-allowlisted, cross-origin and POST requests bypass the cache. The worker and page code never touch storage or reload. Run against the deployed worker, the lifecycle tests fail as expected. `tests/panelmancer-worker-upgrade.browser.cjs` is the two-tab Chromium acceptance from the exact deployed worker (failed install, activation with both tabs open, next-navigation upgrade, draft and recovery slot byte-identical, offline tab, follow-up notice). Its built-in server was executed here with a stubbed `playwright` module: it serves the deployed worker from git, injects the release marker and refuses path traversal. Playwright and Chromium are not installed in this sandbox, so the browser flow itself is syntax-checked only. Full `npm test` 201/201.
+
+**Limit.** After activation, an old tab that is still open uses the new worker for later requests. It could fetch a new copy of a file it loads lazily, such as the vendored PDF.js module, which is unchanged in this release.
+
 ## Preservation release audit · December 3, 2026
 
 Model: Claude Opus 5.5 in Kiro Web, in a fresh local worktree from exact `a135ee494e6b77a1edd6377fb181d2f539a9a600` on `feat/release-audit`. Existing worktrees were left in place. No network, dependency, new asset, push, deploy, PR or external service.

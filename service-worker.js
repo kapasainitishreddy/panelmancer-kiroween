@@ -1,5 +1,5 @@
 /* Panelmancer: public assets only. Personal documents never enter this cache. */
-const CACHE="panelmancer-20261203-release-audit-v1",PREFIX="panelmancer-";
+const CACHE="panelmancer-20261203-worker-upgrade-v1",PREFIX="panelmancer-";
 const FILES=[
   "ATTRIBUTION.md",
   "MEDIA_REVIEW.json",
@@ -305,7 +305,16 @@ const FILES=[
   "shared/product-ui/vendor/glisse/spring.js"
 ];
 const allowed=new Set(FILES.map(path=>new URL(path,self.registration.scope).href));
-self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll([...allowed]))));
+// Upgrade path: pre-cache the full public allowlist from the network
+// (cache:'reload' bypasses a stale HTTP cache). Only after every file is
+// stored does this worker skip waiting, so it can replace an old worker even
+// while old tabs stay open; those tabs are not reloaded and pick up the new
+// release on their next navigation. If any file fails, addAll stores nothing,
+// skipWaiting is never reached, install fails, and the previous worker and
+// its cache keep serving. Storage (drafts, recovery slot) is never touched.
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE)
+ .then(cache=>cache.addAll([...allowed].map(href=>new Request(href,{cache:'reload'}))))
+ .then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith(PREFIX)&&key!==CACHE).map(key=>caches.delete(key))))));
 self.addEventListener('fetch',event=>{
  const request=event.request,url=new URL(request.url);

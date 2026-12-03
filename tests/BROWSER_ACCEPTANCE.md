@@ -148,3 +148,19 @@ is unchanged. On Ariadne it checks 4 preserved and 1 source gap, repairs
 `Margin`, then checks 1 repaired row (`missing:Margin → Index`), `Index` and
 `Roof` newly reachable, the matching CSV row, **Rehearse** starting at Stacks,
 and **Open passage** selecting Stacks in the editor.
+## App worker upgrade (two open tabs)
+
+```sh
+node tests/panelmancer-worker-upgrade.browser.cjs
+```
+
+This script starts its own local server (no `PANELMANCER_BASE_URL`) and reads
+the exact deployed worker with `git show 90d44f5:service-worker.js`, so `git`
+must be on PATH. It saves a draft and a recovery slot under the deployed worker
+in two tabs, then serves the current release with `panelmancer/audit.js`
+failing: the new worker becomes redundant and the old document still loads,
+also offline. With every file available, the new worker activates while both
+tabs stay open and unreloaded; the next reload in each tab shows the new
+document, the draft and recovery slot are byte-identical, the cache holds
+exactly the public allowlist, and a fresh offline tab opens the new release.
+A follow-up release then checks the in-page update notice in both tabs.
