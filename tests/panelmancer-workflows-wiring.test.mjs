@@ -35,7 +35,7 @@ test('offline cache includes the new modules and a bumped cache version', () => 
   assert.match(worker, /"panelmancer\/recovery\.js"/);
   assert.match(worker, /"panelmancer\/endings\.js"/);
   assert.match(worker, /"panelmancer\/postcard\.js"/);
-  assert.match(worker, /panelmancer-20261203-postcards-revalidated-v1/);
+  assert.match(worker, /panelmancer-20261203-ariadne-thread-v1/);
 });
 
 test('first-run shortcut and summary-to-proof handoff are wired without replacing the project', () => {
@@ -136,6 +136,23 @@ test('reader postcards are wired through offline reader and author review', () =
   assert.match(browser, /stale jump does not change the current selection/);
   assert.match(browser, /Stale edition/);
   assert.match(browser, /localStorage/);
+});
+
+test('Ariadne sample is opt-in, wired and cached', () => {
+  const page = read('panelmancer/index.html');
+  const app = read('panelmancer/app.js');
+  const worker = read('service-worker.js');
+  assert.match(page, /id="twineAriadne"/);
+  assert.match(page, /Restore Ariadne’s thread/);
+  assert.match(page, /repair it to Index/);
+  assert.match(app, /twine1-ariadne-thread\.html/);
+  assert.match(app, /ARIADNE_NOTE/);
+  assert.match(app, /Your current draft will be saved to the recovery slot/);
+  assert.match(worker, /"panelmancer\/assets\/twine1-ariadne-thread\.html"/);
+  const browser = read('tests/panelmancer-ariadne-thread.browser.cjs');
+  assert.match(browser, /twineAriadne/);
+  assert.match(browser, /Follow the loose thread/);
+  assert.match(browser, /postcardDialog/);
 });
 
 test('local browser acceptance is documented and runnable without cloud Kiro', () => {

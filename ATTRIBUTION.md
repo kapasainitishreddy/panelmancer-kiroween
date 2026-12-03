@@ -43,6 +43,10 @@ Earlier project notes describe the images below as AI-generated at author time; 
 - sql.js 1.16.0: MIT, https://www.npmjs.com/package/sql.js/v/1.16.0 and https://github.com/sql-js/sql.js . Full notice is retained in `powerforge/SQLJS-LICENSE.txt`; pinned artifact hashes and the small ES-module adapter are recorded in `powerforge/FORGE_LAB_VENDOR.md`. The WASM distribution is unchanged. SQLite is public domain: https://sqlite.org/copyright.html . This third-party component is not original code or Kiro-authored work.
 
 
+## Ariadne’s Missing Thread sample
+- `panelmancer/assets/twine1-ariadne-thread.html` is an original 2026 Twine 1 sample written for Panelmancer. Plot inspiration is the ancient account of Ariadne and the Labyrinth as referenced by Plutarch, *Theseus* 19; no translation is copied and no ancient text is reproduced. Cast and setting are original. Illustrations are the existing Panelmancer SVG assets only; no new third-party assets were added.
+- Faxi's restoration-to-use outcome and GitHub Game Off's *Trail of Secrets* are presentation references only (reviving old technology for specific users and making exploration legible). No code, text, assets or design elements were copied from them.
+
 ## Panelmancer review workflows (Restoration Proof, editorial behavior, portable archive)
 - Original code in `panelmancer/proof.js`, `panelmancer/archive.js`, the declarative runtime in `panelmancer/standalone.js`, and the associated model/UI/tests. No new third-party code, ZIP library, network-fetched runtime dependency or external model was added.
 - RFC 8493 (BagIt) informed the USTAR bag layout, Payload-Oxum and SHA-256 manifest verification. The Library of Congress PREMIS Data Dictionary informed only the provenance vocabulary (Object/Event/Rights-inspired records). Direct fetches of both primary sources returned HTTP 403 in this sandbox; their indexed primary text was consulted instead. No BagIt certification, full PREMIS conformance, digital signature or authenticity guarantee is claimed.

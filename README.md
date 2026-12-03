@@ -37,6 +37,16 @@ Existing Twine converters such as [Twiddle](https://klembot.github.io/twiddle/) 
 4. Approve the panels, confirm rights and **Publish reader** to download a standalone, offline HTML comic.
 5. Visit `/panelmancer/` to import a historical-format Twine 1 example and compare the original passages with the modern touch reader.
 
+### Ariadne’s Missing Thread
+An original, runnable Twine 1 sample for the restoration workflow: [twine1-ariadne-thread.html](panelmancer/assets/twine1-ariadne-thread.html). Ariadne is a night-shift archivist; the Minotaur is a customer at **Lost & Found, Floor ∞**. The thread is a literal link.
+
+1. Choose **Restore Ariadne’s thread** and confirm the replacement. Your current draft goes to the recovery slot first.
+2. Goal: find the broken `Follow the loose thread` route to the missing `Margin`, repair it to the named `Index` passage, and compare the **Dawn** and **Roof** endings in the route map.
+3. Before repair, Dawn is reachable and Roof is unavailable. After repair, both paths are explicit and the source view still preserves `[[Follow the loose thread->Margin]]`.
+4. Publish the offline HTML. The reader can write a private postcard note on any passage and download it for the author.
+
+The plot is original and inspired by the ancient account of Ariadne and the Labyrinth (Plutarch, *Theseus* 19); no translation is copied. Illustrations are existing Panelmancer assets. The historical *Dead Soul* and *Lighthouse Ledger* examples remain available.
+
 ## Review workflows: proof, behavior, portable archive
 
 ### Restoration Proof

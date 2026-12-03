@@ -1,5 +1,5 @@
 /* Panelmancer: public assets only. Personal documents never enter this cache. */
-const CACHE="panelmancer-20261203-postcards-revalidated-v1",PREFIX="panelmancer-";
+const CACHE="panelmancer-20261203-ariadne-thread-v1",PREFIX="panelmancer-";
 const FILES=[
   "ATTRIBUTION.md",
   "MEDIA_REVIEW.json",
@@ -39,6 +39,7 @@ const FILES=[
   "panelmancer/assets/terminal.svg",
   "panelmancer/assets/twee3-demo.twee",
   "panelmancer/assets/twine1-dead-soul.html",
+  "panelmancer/assets/twine1-ariadne-thread.html",
   "panelmancer/assets/twine1-demo.html",
   "panelmancer/assets/twine1-repair-practice.html",
   "panelmancer/assets/twine1-drift-game1.html",

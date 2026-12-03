@@ -1,5 +1,19 @@
 # How Panelmancer used Kiro
 
+## Ariadne’s Missing Thread · December 3, 2026
+
+Amazon Ergo only, in a fresh worktree from exact `116f12b032d0629a9d8072b79bd472d805b14214` on `feat/ariadne-thread`. No network, push, deploy, PR or external service.
+
+**Sample and workflow.** Added `panelmancer/assets/twine1-ariadne-thread.html`, an original six-passage Twine 1 story. Ariadne is a night-shift archivist; the Minotaur is a customer at Lost & Found, Floor ∞. The thread is a literal link. `Start` forks to `Returns` (which reaches the `Dawn` ending before repair) and `Stacks` (whose `Follow the loose thread` choice intentionally points to missing `Margin`). Repairing that preserved choice to the named `Index` passage opens the second ending, `Roof`. The source fixture is pinned by SHA-256 and is not modified; repair records keep `missing:Margin` in the source view and audit.
+
+**Integration.** The opt-in **Restore Ariadne’s thread** button sits beside the existing samples with an explicit replacement confirmation and recovery-slot copy. It uses the existing importer, source view, link repair, route map, ending comparison, offline reader and postcard pipeline; no demo-only state or pretend repair was added. Dead Soul and Lighthouse Ledger remain available. The walkthrough states the goal: find Margin, repair to Index, compare Dawn/Roof, publish offline HTML and send a reader postcard. Cache key is `panelmancer-20261203-ariadne-thread-v1` and the fixture is in the service-worker inventory.
+
+**Attribution.** Plot is original, inspired by the ancient Ariadne/Labyrinth account referenced by Plutarch, *Theseus* 19; no translation is copied. Illustrations are existing Panelmancer assets only. Faxi and GitHub Game Off's *Trail of Secrets* are presentation references only (specific-user revival and legible exploration); no code, text, assets or design elements were copied.
+
+**Tests.** `tests/panelmancer-ariadne-thread.test.mjs` (3 tests) pins the fixture bytes, one missing `Margin` route, pre-repair Dawn/Roof availability, repair to Index with source/route preservation, ending paths and postcard-capable offline export. `tests/panelmancer-ariadne-thread.browser.cjs` is the runnable local path for the same workflow, including source view and offline reader. Wiring tests cover the button, cache and fixture. Full `npm test` 183/183, `npm run build` passes, `git diff --check` passes. The browser script is syntax-checked only and left for Codex/local Chromium.
+
+Commit: this single local commit on `feat/ariadne-thread`; final report gives the full HEAD and bundle hashes. Honest estimate: roughly **3–6 Kiro bonus credits**, not actual metered burn.
+
 ## Postcard revalidation follow-up · December 3, 2026
 
 Amazon Ergo only, in a fresh worktree from exact candidate `ebcd84948e6ddb5fdb2ad96cccdf82ca06a5e089`. Independent 390px Chromium found two ordering issues: a displayed Open passage jump still used the old match after the story title changed, and rapid file inputs could let an earlier async read replace a newer result.

@@ -118,3 +118,14 @@ no reader localStorage use and no auto-download. Back in the studio it imports
 the postcard, checks the exact live passage and note, jumps through the
 existing selection path, and confirms draft/recovery storage is unchanged.
 It then checks stale-edition and malformed-file errors with no storage writes.
+## Ariadne’s Missing Thread
+
+```sh
+PANELMANCER_BASE_URL=http://127.0.0.1:8080 node tests/panelmancer-ariadne-thread.browser.cjs
+```
+
+This loads the original sample, confirms one source gap and two endings, and
+shows that Roof is unavailable before repair. It repairs the preserved
+`Follow the loose thread` route to `Index`, verifies both split choices and
+paths, checks the source view still contains `[[Follow the loose thread->Margin]]`,
+then exports the offline reader and confirms the postcard dialog is available.

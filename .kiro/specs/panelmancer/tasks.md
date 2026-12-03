@@ -15,6 +15,7 @@ These are author-prepared handoff tasks, not a record of Kiro execution.
 - [x] Add a durable same-browser recovery slot with validated replacement, confirmed swap and storage-failure guidance.
 - [x] Add deterministic ending route comparison to the Story map with split choices, paths, unavailable states and a 390px browser regression.
 - [x] Add private reader postcards with versioned text/route fingerprints, bounded notes, offline download and author-side verified review.
+- [x] Add the original Ariadne’s Missing Thread sample with one intentional gap, two endings, opt-in import, repair-to-Index workflow and offline/postcard compatibility.
 - [ ] Run live-origin cross-browser and real-device acceptance tests.
 - [ ] Collect real user feedback and improve the primary workflow.
 - [ ] Finish independent category demo, source packaging and submission materials.

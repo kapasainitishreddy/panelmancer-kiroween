@@ -908,6 +908,17 @@ document.getElementById('twinePractice').addEventListener('click', async () => {
     await useTwine(sourceText, {name:'twine1-repair-practice.html', mime:'text/html', content:sourceText}, {note:PRACTICE_NOTE,provenance:'Twine 1 HTML · original practice sample'});
   } catch (error) { toast(error.message); }
 });
+// Original Ariadne sample: an opt-in restoration with one intentional gap.
+const ARIADNE_NOTE = 'Provenance: Ariadne’s Missing Thread is an original 2026 Panelmancer sample, not a historical work. Plot inspired by the ancient account of Ariadne and the Labyrinth (Plutarch, Theseus 19; no translation copied). Cast: Ariadne as a night-shift archivist; the Minotaur as a customer at Lost & Found, Floor ∞. The thread is a literal link. The "Follow the loose thread" choice intentionally points to the absent passage "Margin". Repair it to "Index" to reach the second ending. Illustrations are existing Panelmancer assets only.';
+document.getElementById('twineAriadne').addEventListener('click', async () => {
+  if (!window.confirm('Replace the current project with Ariadne’s Missing Thread?\n\nYour current draft will be saved to the recovery slot. You can recover it afterward.')) return;
+  try {
+    const response = await fetch('assets/twine1-ariadne-thread.html');
+    if (!response.ok) throw new Error('Could not load the Ariadne sample.');
+    const sourceText = await response.text();
+    await useTwine(sourceText, {name:'twine1-ariadne-thread.html', mime:'text/html', content:sourceText}, {note:ARIADNE_NOTE, provenance:'Twine 1 HTML · original Ariadne sample'});
+  } catch (error) { toast(error.message); }
+});
 // Bundled genuine historical narrative: Dead Soul (2013) by Ms. Tea, CC BY 3.0.
 // Bytes are the original from https://github.com/mistydemeo/deadsoul with two edits (a personal email address and the excluded timedinsert script passage removed; see ATTRIBUTION). The
 // credit block below records source, license and the documented macro exception.
