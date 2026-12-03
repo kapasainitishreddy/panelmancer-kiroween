@@ -36,9 +36,10 @@ async function run() {
   await page.click('#twineAriadne');
   await page.waitForSelector('#restorationSummary[open]');
   const stats = await page.locator('#restorationStats').textContent();
-  assert(/6/.test(stats), 'six passages restored');
-  assert(/5/.test(stats), 'five supported links restored');
-  assert(/1/.test(stats), 'one source gap is reported');
+  assert(/6\s*of 6 passages/.test(stats), 'six of six passages restored');
+  assert(/4\s*of 4 supported links/.test(stats), 'four supported static links preserved, separate from the source gap');
+  assert(/1\s*Source gaps/.test(stats), 'one source gap is reported separately');
+  assert(/Needs repair/.test(stats), 'route status is needs repair before the fix');
   await page.click('#restorationCloseBtn');
   assert(await page.locator('#storyTitle').inputValue() === 'Ariadne’s Missing Thread', 'sample title is loaded');
 

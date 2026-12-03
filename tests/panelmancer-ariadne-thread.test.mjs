@@ -27,6 +27,12 @@ test('the Ariadne sample is an original, unmodified Twine 1 source with one inte
     [report.broken[0].from, report.broken[0].label, report.broken[0].target],
     ['Stacks', 'Follow the loose thread', 'missing:Margin']
   );
+  const preservation = project.compatibility.preservation;
+  assert.equal(preservation.sourcePassages, 6);
+  assert.equal(preservation.restoredPassages, 6);
+  assert.equal(preservation.sourceStaticLinks, 4);
+  assert.equal(preservation.preservedLinks, 4);
+  assert.equal(preservation.unresolvedSourceLinks.length, 1);
   const sourceView = project.compatibility.sourceView.find(entry => entry.title === 'Stacks');
   assert.match(sourceView.raw, /\[\[Follow the loose thread->Margin\]\]/);
 });

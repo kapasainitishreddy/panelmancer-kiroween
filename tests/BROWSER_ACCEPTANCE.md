@@ -124,8 +124,9 @@ It then checks stale-edition and malformed-file errors with no storage writes.
 PANELMANCER_BASE_URL=http://127.0.0.1:8080 node tests/panelmancer-ariadne-thread.browser.cjs
 ```
 
-This loads the original sample, confirms one source gap and two endings, and
-shows that Roof is unavailable before repair. It repairs the preserved
-`Follow the loose thread` route to `Index`, verifies both split choices and
-paths, checks the source view still contains `[[Follow the loose thread->Margin]]`,
-then exports the offline reader and confirms the postcard dialog is available.
+This loads the original sample and confirms the summary reads 6 of 6 passages,
+4 of 4 supported static links, and one separate source gap. It shows that Roof
+is unavailable before repair. It repairs the preserved `Follow the loose thread`
+route to `Index`, verifies both split choices and paths, checks the source view
+still contains `[[Follow the loose thread->Margin]]`, then exports the offline
+reader and confirms the postcard dialog is available.
