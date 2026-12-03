@@ -164,3 +164,31 @@ tabs stay open and unreloaded; the next reload in each tab shows the new
 document, the draft and recovery slot are byte-identical, the cache holds
 exactly the public allowlist, and a fresh offline tab opens the new release.
 A follow-up release then checks the in-page update notice in both tabs.
+## Restoration workbench (390x844 and desktop)
+
+```sh
+PANELMANCER_BASE_URL=http://127.0.0.1:8080 node tests/panelmancer-workbench.browser.cjs
+```
+
+This exercises the focused **Inspect → Repair → Verify** loop in the editor:
+
+1. A default editor project has a clear no-source empty state and no fake repair
+   rows; the full editor remains usable.
+2. On *Ariadne’s Missing Thread* at 390px, the keyboard opens the one supported
+   source-gap row, shows passage, original destination, choice, replacement and
+   labeled before/after, and confirms selecting a destination writes nothing.
+   **Apply repair** saves through the existing repair command, recomputes
+   reachability and the release audit, and opens the resulting passage with
+   `[[Follow the loose thread->Margin]]` still in the source view. Undo restores
+   the exact prior project. The audit CSV and Twee 3 source are downloaded, the
+   repair survives reload and is verified again, and re-importing the exported
+   Twee reaches `Index` with zero broken or unreachable passages.
+3. Empty Apply shows a field-level error. Deleting the chosen destination resets
+   the stale selection with a field message; a fresh valid choice can then be
+   applied. At 1280px the historical *Dead Soul* sample keeps its CC BY 3.0
+   attribution, names four macro-not-executed scope rows, shows the complete
+   no-actionable-links state, and verifies 20 preserved literal links with a
+   matching Twee round trip. Existing sample, export and proof controls remain.
+
+The script also checks the visible keyboard focus handoff and mobile layout;
+it does not replace physical-device or assistive-technology testing.

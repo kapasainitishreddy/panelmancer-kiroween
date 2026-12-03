@@ -36,7 +36,7 @@ test('offline cache includes the new modules and a bumped cache version', () => 
   assert.match(worker, /"panelmancer\/endings\.js"/);
   assert.match(worker, /"panelmancer\/postcard\.js"/);
   assert.match(worker, /"panelmancer\/audit\.js"/);
-  assert.match(worker, /panelmancer-20261203-worker-upgrade-v1/);
+  assert.match(worker, /panelmancer-20261203-restoration-workbench-v1/);
 });
 
 test('first-run sample choice starts the existing workflows and hands focus to the next real step', () => {

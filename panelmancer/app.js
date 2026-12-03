@@ -10,6 +10,7 @@ import {buildRestorationProof,reimportProject} from './proof.js';
 import {createRouteRehearsal,rehearsalChoices,stepRouteRehearsal,stepBackRouteRehearsal,resetRouteRehearsal,rehearsalReport} from './rehearsal.js';
 import {endingRouteData,compareEndingRoutes} from './endings.js';
 import {buildReleaseAudit,flaggedRows,releaseAuditCsv} from './audit.js';
+import {hasImportedSource,importedDestinations,repairedSourceRows,unresolvedSourceRepairs,workbenchStatus,workbenchSignature,validateRepair} from './workbench.js';
 import {createPortableArchive,readPortableArchive,MAX_ARCHIVE_BYTES} from './archive.js';
 import {parsePostcard,PostcardError,MAX_POSTCARD_BYTES} from './postcard.js';
 import {readRecovery,readRecoveryBytes,restoreRecoveryBytes,snapshotBeforeReplacement,restoreRecoverySnapshot} from './recovery.js';
@@ -24,6 +25,12 @@ let selected = project.panels[0].id;
 let panelFilter = '';
 let mode = 'edit';
 let placing = false;
+// Restoration workbench session state. The repair draft is deliberately not
+// persisted and never touches the project until Apply; verification is a
+// read-only audit result keyed to the current project signature.
+let workbenchRepairDraft = null;
+let workbenchVerification = null;
+let workbenchNotice = '';
 const panel = () => project.panels.find(p => p.id === selected) || project.panels[0];
 function warningsHtml(list){
   const items = list.map(w => '<p class="warning">' + escapeHtml(w) + '</p>').join('');
@@ -211,6 +218,7 @@ function render() {
   renderLinkEditor();
   renderBehaviorEditor();
   renderAudit();
+  renderRestorationWorkbench();
   renderStoryMap();
   for (const x of panels) {
     const section = document.getElementById('panel-' + x.id);
@@ -589,6 +597,211 @@ $('#archivePreview').addEventListener('close',()=>{
 });
 
 
+function renderRestorationWorkbench(){
+  const host=$('#restorationWorkbench');
+  if(!host)return;
+  const status=workbenchStatus(project,workbenchVerification);
+  const destinations=importedDestinations(project);
+  // A selection is only a draft. If its row or destination disappeared after
+  // an edit elsewhere, reset it and explain at field level on the next render.
+  if(workbenchRepairDraft){
+    const row=status.unresolved.find(item=>item.key===workbenchRepairDraft.key);
+    if(!row)workbenchRepairDraft=null;
+    else if(workbenchRepairDraft.selected&&!destinations.some(item=>item.id===workbenchRepairDraft.selected)){
+      workbenchRepairDraft={key:row.key,selected:'',error:'That destination is no longer in the imported story. Choose another passage.'};
+    }
+  }
+  const statusText=!status.hasSource?'No source'
+    :status.unresolved.length?status.unresolved.length+' source gap'+(status.unresolved.length===1?'':'s')
+    :status.report.broken.length?status.report.broken.length+' route issue'+(status.report.broken.length===1?'':'s')
+    :status.fresh?(status.clean?'Verified':'Review')
+    :status.repaired.length?'Check repair':'Ready to verify';
+  const steps=[
+    {label:'Inspect',state:status.hasSource?'done':'current',detail:status.hasSource?status.sourcePassageCount+' source passages · '+status.sourceLiteralLinks+' literal links · '+status.scope.length+' unverified scope':'No imported source snapshot'},
+    {label:'Repair',state:!status.hasSource?'pending':(status.unresolved.length||status.report.broken.length)?'current':'done',detail:!status.hasSource?'Import a source first':status.unresolved.length?status.unresolved.length+' unresolved imported literal link'+(status.unresolved.length===1?'':'s'):status.repaired.length?status.repaired.length+' source repair'+(status.repaired.length===1?'':'s')+' recorded':'No unresolved imported literal links'},
+    {label:'Verify',state:!status.hasSource?'pending':(status.unresolved.length||status.report.broken.length)?'blocked':status.fresh?(status.clean?'done':'current'):'current',detail:!status.hasSource?'Waiting for a source':(status.unresolved.length||status.report.broken.length)?'Repair unresolved routes first':status.fresh?(status.clean?'Reachability and audit checked':'Check found items to review'):'Not checked yet'}
+  ];
+  let primaryLabel='',primaryAction='';
+  if(!status.hasSource){primaryLabel='Import Twine 1 source';primaryAction='import';}
+  else if(status.unresolved.length){primaryLabel=status.unresolved.length===1?'Repair the source gap':'Repair next source gap';primaryAction='repair';}
+  else if(status.report.broken.length){primaryLabel='Review route issues';primaryAction='routes';}
+  else if(!status.fresh){primaryLabel='Verify restoration';primaryAction='verify';}
+  else{primaryLabel='Download audit';primaryAction='download';}
+  const stepHtml=steps.map((step,index)=>'<li class="workbench-step" data-state="'+step.state+'"'+(step.state==='current'?' aria-current="step"':'')+'><span class="workbench-step-number" aria-hidden="true">'+(index+1)+'</span><span class="workbench-step-copy"><strong>'+step.label+'</strong><small>'+escapeHtml(step.detail)+'</small></span></li>').join('');
+  let body='';
+  if(!status.hasSource){
+    body='<div class="workbench-empty"><strong>No imported source is attached to this project.</strong><p>Import Twine 1, Twee 3 or Twine 2 to inspect literal links, repair source gaps and verify the result. Older saved imports may not carry a source snapshot; re-import the original file to restore provenance. All editor and export controls remain available.</p></div>';
+  }else{
+    const scopeHtml=status.scope.length
+      ?'<details class="workbench-scope"'+(status.scope.length<=4?' open':'')+'><summary>Unverified source scope ('+status.scope.length+')</summary><ul class="workbench-scope-list">'+status.scope.map(row=>'<li><strong>'+escapeHtml(row.passage)+'</strong> · '+(row.status==='macro-not-executed'?'Macro not executed':'Unknown dynamic')+': '+escapeHtml(row.limitation)+'</li>').join('')+'</ul></details>'
+      :'<p class="muted" style="font-size:12px">No macro or dynamic scope was recorded in this source.</p>';
+    const inspect='<section class="workbench-panel" aria-labelledby="workbenchInspectHeading"><h3 id="workbenchInspectHeading">1 · Inspect</h3><dl class="workbench-facts"><dt>Format</dt><dd>'+escapeHtml(project.compatibility?.format||'Imported source')+'</dd><dt>Provenance</dt><dd>'+escapeHtml(project.provenance||'Not recorded')+'</dd><dt>Source graph</dt><dd>'+status.sourcePassageCount+' passages · '+status.sourceLiteralLinks+' literal links</dd></dl>'+scopeHtml+'<div class="workbench-actions"><button class="btn ghost" type="button" id="workbenchProofBtn">Open Restoration proof</button></div></section>';
+    let repairRows='';
+    for(const row of status.unresolved){
+      const open=workbenchRepairDraft?.key===row.key;
+      const selected=open?destinations.find(item=>item.id===workbenchRepairDraft.selected):null;
+      const error=open?workbenchRepairDraft.error:'';
+      const options=destinations.filter(item=>item.id!==row.panelId).map(item=>'<option value="'+escapeHtml(item.id)+'"'+(selected?.id===item.id?' selected':'')+'>'+escapeHtml(item.title)+'</option>').join('');
+      const form=open?'<div class="workbench-repair-form" id="workbenchRepairForm" role="group" aria-labelledby="workbenchRepairTitle"><p id="workbenchRepairTitle" style="margin:0;font-size:12px"><strong>Repair this source gap</strong></p><dl class="workbench-diff"><div><dt>From passage</dt><dd>'+escapeHtml(row.passage)+'</dd></div><div><dt>Original destination</dt><dd>'+escapeHtml(row.originalTarget)+' (missing in source)</dd></div><div><dt>Choice</dt><dd>'+escapeHtml(row.choice)+'</dd></div></dl><div class="field"><label for="workbenchRepairTarget">Replacement destination</label><select id="workbenchRepairTarget" aria-describedby="workbenchRepairHelp workbenchBeforeAfter'+(error?' workbenchRepairError':'')+'"'+(error?' aria-invalid="true"':'')+'><option value="">Choose an imported passage</option>'+options+'</select><small class="muted" id="workbenchRepairHelp">Only passages imported from this source are listed. The original destination is kept.</small></div><div class="workbench-before-after" id="workbenchBeforeAfter" aria-live="polite"><p><strong>Before:</strong> '+escapeHtml(row.choice)+' → '+escapeHtml(row.originalTarget)+' (missing)</p><p><strong>After:</strong> <span id="workbenchAfter">'+escapeHtml(row.choice)+' → '+escapeHtml(selected?selected.title:'choose a destination')+'</span></p></div>'+(error?'<p class="workbench-error" id="workbenchRepairError" role="alert">'+escapeHtml(error)+'</p>':'')+'<div class="row"><button class="btn secondary" id="workbenchApplyBtn" type="button">Apply repair</button><button class="btn ghost" id="workbenchCancelBtn" type="button">Cancel</button></div></div>':'';
+      repairRows+='<li class="workbench-repair-row"><div class="workbench-repair-summary"><strong>'+escapeHtml(row.passage)+'</strong><span>Choice: “'+escapeHtml(row.choice)+'”</span><span>Original destination: '+escapeHtml(row.originalTarget)+' (missing in source)</span></div><div><button class="btn secondary" type="button" data-workbench-repair="'+escapeHtml(row.key)+'" aria-expanded="'+open+'" aria-controls="workbenchRepairForm">Repair</button></div>'+form+'</li>';
+    }
+    for(const row of status.repaired){
+      repairRows+='<li class="workbench-repair-row"><div class="workbench-repair-summary"><strong>'+escapeHtml(row.passage)+'</strong><span>Choice: “'+escapeHtml(row.choice)+'”</span><span>Before: '+escapeHtml(row.choice)+' → '+escapeHtml(row.originalTarget)+' (missing)</span><span>After: '+escapeHtml(row.choice)+' → '+escapeHtml(row.replacementTitle)+'</span></div><div class="row"><button class="btn ghost" type="button" data-workbench-restore="'+escapeHtml(row.key)+'">Restore original</button><button class="btn ghost" type="button" data-workbench-open="'+escapeHtml(row.panelId)+'">Open passage</button></div></li>';
+    }
+    const repairBody=repairRows?'<ul class="workbench-repair-list">'+repairRows+'</ul>':'<p class="workbench-complete">No unresolved imported literal links. The supported source graph is complete.</p>';
+    const repairSection='<section class="workbench-panel" aria-labelledby="workbenchRepairHeading"><h3 id="workbenchRepairHeading">2 · Repair</h3><p class="muted" style="font-size:12px">Only unresolved imported literal links are listed. Apply saves the repair; the original destination stays in the source and repair record.</p>'+repairBody+'</section>';
+    const verification=status.fresh?workbenchVerification:null;
+    const audit=verification?.audit||null;
+    const counts=audit?.counts||{};
+    const verifyStatus=!status.fresh
+      ?'Run Verify to recompute reachability and the release audit.'
+      :'Reachability: '+status.report.passageCount+' passages · '+status.report.broken.length+' broken links · '+status.report.unreachable.length+' unreachable · '+status.report.endings.length+' endings.';
+    const verifyFacts=status.fresh&&audit?'<ul class="workbench-verify-facts"><li>Verified literal links: '+(counts.preserved||0)+' preserved · '+(counts.repaired||0)+' repaired · '+(counts['source-gap']||0)+' source gaps · '+(counts.broken||0)+' broken.</li><li>Round-trip: '+(audit.roundTripAvailable?((counts.roundTripChanged||0)?'changes: '+counts.roundTripChanged:'matches the edited graph'):'unavailable')+'.</li>'+(audit.newlyReachable?.length?'<li>Newly reachable: '+audit.newlyReachable.map(escapeHtml).join(', ')+'.</li>':'')+'</ul>':'';
+    const verifyError=verification?.reimportError?'<p class="warning">Twee re-import unavailable: '+escapeHtml(verification.reimportError)+' Source and current routes are still compared.</p>':'';
+    const openButtons=status.repaired.map(row=>'<button class="btn ghost" type="button" data-workbench-open="'+escapeHtml(row.panelId)+'">Open '+escapeHtml(row.passage)+'</button>').join('');
+    const verifySection='<section class="workbench-panel" aria-labelledby="workbenchVerifyHeading"><h3 id="workbenchVerifyHeading">3 · Verify</h3><p id="workbenchVerifyStatus" tabindex="-1" role="status" aria-live="polite" style="font-size:12px">'+escapeHtml(verifyStatus)+'</p>'+verifyFacts+verifyError+'<div class="workbench-actions"><button class="btn secondary" type="button" id="workbenchVerifyBtn">'+(status.fresh?'Verify again':'Verify restoration')+'</button><button class="btn ghost" type="button" id="workbenchDownloadAudit">Download audit (CSV)</button><button class="btn ghost" type="button" id="workbenchExportTwee" title="Download editable Twee 3 source, the app source-format export">Export Twee 3</button>'+openButtons+'</div></section>';
+    body=inspect+repairSection+verifySection;
+  }
+  host.innerHTML='<div class="between workbench-head"><h2 class="display" id="workbenchHeading" style="font-size:18px;margin:0">Restoration workbench</h2><span class="pill" id="workbenchStatus">'+escapeHtml(statusText)+'</span></div><p class="muted workbench-lede" id="workbenchSummary">Inspect → Repair → Verify. Nothing changes until you choose Apply.</p>'+(workbenchNotice?'<p class="workbench-notice" role="status">'+escapeHtml(workbenchNotice)+'</p>':'')+'<ol class="workbench-steps" id="workbenchSteps">'+stepHtml+'</ol><div class="workbench-primary"><button class="btn secondary" type="button" id="workbenchPrimaryBtn">'+escapeHtml(primaryLabel)+'</button></div><div id="workbenchBody">'+body+'</div>';
+  $('#workbenchPrimaryBtn')?.addEventListener('click',()=>{
+    if(primaryAction==='import'){$('#twineFile')?.click();return;}
+    if(primaryAction==='repair'){
+      const row=status.unresolved[0];
+      if(row){workbenchRepairDraft={key:row.key,selected:'',error:''};workbenchNotice='';renderRestorationWorkbench();focusWorkbench('#workbenchRepairTarget');}
+      return;
+    }
+    if(primaryAction==='routes'){openRouteIssues();return;}
+    if(primaryAction==='verify'){verifyWorkbench({announce:true,focus:true});return;}
+    if(primaryAction==='download'){downloadWorkbenchAudit();}
+  });
+  $('#workbenchProofBtn')?.addEventListener('click',showRestorationProof);
+  host.querySelectorAll('[data-workbench-repair]').forEach(button=>button.addEventListener('click',()=>{
+    workbenchRepairDraft={key:button.dataset.workbenchRepair,selected:'',error:''};
+    workbenchNotice='';
+    renderRestorationWorkbench();
+    focusWorkbench('#workbenchRepairTarget');
+  }));
+  host.querySelectorAll('[data-workbench-restore]').forEach(button=>button.addEventListener('click',()=>{
+    const row=repairedSourceRows(project).find(item=>item.key===button.dataset.workbenchRestore);
+    if(!row)return;
+    try{
+      remember('Link restored');
+      restoreLink(project,row.panelId,row.linkIndex);
+      workbenchRepairDraft=null;
+      workbenchNotice='';
+      persist();
+      verifyWorkbench();
+      toast('Original missing target restored.');
+      focusWorkbench('[data-workbench-repair="'+CSS.escape(row.key)+'"]');
+    }catch(error){toast(error.message);}
+  }));
+  host.querySelectorAll('[data-workbench-open]').forEach(button=>button.addEventListener('click',()=>openWorkbenchPassage(button.dataset.workbenchOpen)));
+  $('#workbenchVerifyBtn')?.addEventListener('click',()=>verifyWorkbench({announce:true,focus:true}));
+  $('#workbenchDownloadAudit')?.addEventListener('click',downloadWorkbenchAudit);
+  $('#workbenchExportTwee')?.addEventListener('click',()=>$('#exportTweeBtn')?.click());
+  const target=$('#workbenchRepairTarget');
+  target?.addEventListener('change',()=>{
+    if(!workbenchRepairDraft)return;
+    workbenchRepairDraft.selected=target.value;
+    workbenchRepairDraft.error='';
+    target.removeAttribute('aria-invalid');
+    const row=status.unresolved.find(item=>item.key===workbenchRepairDraft.key);
+    const destination=destinations.find(item=>item.id===target.value);
+    const after=$('#workbenchAfter');
+    if(after&&row)after.textContent=row.choice+' → '+(destination?destination.title:'choose a destination');
+  });
+  $('#workbenchCancelBtn')?.addEventListener('click',()=>{
+    const key=workbenchRepairDraft?.key;
+    workbenchRepairDraft=null;
+    renderRestorationWorkbench();
+    if(key)focusWorkbench('[data-workbench-repair="'+CSS.escape(key)+'"]');
+  });
+  $('#workbenchApplyBtn')?.addEventListener('click',()=>{
+    const draft=workbenchRepairDraft;
+    const candidate=unresolvedSourceRepairs(project).find(row=>row.key===draft?.key);
+    const result=validateRepair(project,candidate,draft?.selected);
+    if(!result.ok){
+      if(result.stale&&!candidate){
+        workbenchRepairDraft=null;
+        workbenchNotice=result.message;
+        renderRestorationWorkbench();
+        focusWorkbench('#workbenchPrimaryBtn');
+      }else{
+        workbenchRepairDraft={key:draft.key,selected:'',error:result.message};
+        renderRestorationWorkbench();
+        focusWorkbench('#workbenchRepairTarget');
+      }
+      return;
+    }
+    try{
+      remember('Link repaired');
+      repairLink(project,result.candidate.panelId,result.candidate.linkIndex,result.destination.id);
+      workbenchRepairDraft=null;
+      workbenchNotice='';
+      persist();
+      verifyWorkbench();
+      toast('Link repaired. Undo restores the original.');
+      focusWorkbench('#workbenchVerifyStatus');
+    }catch(error){
+      workbenchRepairDraft={key:draft.key,selected:'',error:error.message};
+      renderRestorationWorkbench();
+      focusWorkbench('#workbenchRepairTarget');
+    }
+  });
+}
+function focusWorkbench(target){
+  requestAnimationFrame(()=>{
+    const el=typeof target==='string'?document.querySelector(target):target;
+    if(!el)return;
+    el.focus?.({preventScroll:true});
+    el.scrollIntoView?.({block:'nearest',behavior:reducedMotion()?'auto':'smooth'});
+  });
+}
+function openWorkbenchPassage(panelId){
+  const target=project.panels.find(item=>item.id===panelId);
+  if(!target)return;
+  selected=target.id;
+  mode='edit';
+  placing=false;
+  render();
+  const source=$('#sourceView');
+  if(source&&!source.hidden){
+    source.open=true;
+    source.querySelector('summary')?.focus({preventScroll:true});
+    source.scrollIntoView({block:'center',behavior:reducedMotion()?'auto':'smooth'});
+  }else{
+    $('#panelTitle')?.focus();
+  }
+}
+function currentReleaseAudit(){
+  let reimported=null,reimportError=null;
+  try{reimported=reimportProject(project);}catch(error){reimportError=error.message;}
+  try{return {audit:buildReleaseAudit(project,reimported),reimportError};}
+  catch(error){return {audit:null,reimportError:error.message};}
+}
+function releaseAuditFilename(){
+  return 'panelmancer-release-audit-'+((project.title||'story').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,50)||'story')+'.csv';
+}
+function downloadReleaseAudit(audit){
+  try{
+    if(!audit)throw new Error('No release audit is available.');
+    download(releaseAuditFilename(),releaseAuditCsv(audit),'text/csv;charset=utf-8');
+    toast('Release audit downloaded: '+audit.rows.length+' rows.');
+  }catch(error){toast('Release audit export failed: '+error.message);}
+}
+function downloadWorkbenchAudit(){
+  const status=workbenchStatus(project,workbenchVerification);
+  let audit=status.fresh&&workbenchVerification?.audit?workbenchVerification.audit:null;
+  if(!audit)audit=currentReleaseAudit().audit;
+  downloadReleaseAudit(audit);
+}
+function verifyWorkbench({announce=false,focus=false}={}){
+  const result=currentReleaseAudit();
+  workbenchVerification={signature:workbenchSignature(project),audit:result.audit,reimportError:result.reimportError};
+  if(announce)toast(result.audit?'Restoration verified: reachability and release audit updated.':'Verification could not build a release audit.');
+  render();
+  if(focus)focusWorkbench('#workbenchVerifyStatus');
+}
 function renderAudit() {
   const report = auditProject(project);
   const taggedPassages = project.panels.filter(p => p.tags?.length).length;
@@ -851,13 +1064,7 @@ function renderReleaseAudit(host,project,reimported,rehearsal){
   }
   section.append(list);
   const save=document.createElement('button');save.type='button';save.className='btn secondary';save.id='releaseAuditDownload';save.textContent='Download release audit (CSV)';
-  save.addEventListener('click',()=>{
-    try{
-      const name='panelmancer-release-audit-'+((project.title||'story').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,50)||'story')+'.csv';
-      download(name,releaseAuditCsv(audit),'text/csv;charset=utf-8');
-      toast('Release audit downloaded: '+audit.rows.length+' rows.');
-    }catch(error){toast('Release audit export failed: '+error.message);}
-  });
+  save.addEventListener('click',()=>downloadReleaseAudit(audit));
   section.append(save);
 }
 function showRestorationProof(){
