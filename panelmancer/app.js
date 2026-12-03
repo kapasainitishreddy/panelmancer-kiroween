@@ -9,7 +9,7 @@ import {exportTwee3} from './twee.js';
 import {buildRestorationProof,reimportProject} from './proof.js';
 import {createRouteRehearsal,rehearsalChoices,stepRouteRehearsal,stepBackRouteRehearsal,resetRouteRehearsal,rehearsalReport} from './rehearsal.js';
 import {createPortableArchive,readPortableArchive,MAX_ARCHIVE_BYTES} from './archive.js';
-import {readRecovery,writeRecovery,snapshotBeforeReplacement,restoreRecoverySnapshot} from './recovery.js';
+import {readRecovery,readRecoveryBytes,restoreRecoveryBytes,snapshotBeforeReplacement,restoreRecoverySnapshot} from './recovery.js';
 import {registerCues,playCue,installAudioToggle} from '../shared/audio-cues.js';
 registerCues({flip:'assets/audio/flip.ogg',jump:'assets/audio/jump.ogg',open:'assets/audio/open.ogg',close:'assets/audio/close.ogg',export:'assets/audio/export.ogg'});
 installAudioToggle();
@@ -42,6 +42,13 @@ function recoveryWhen(iso){
   return Number.isFinite(date.getTime())?date.toLocaleString():'an earlier session';
 }
 function replaceProject(next,{reason='replacement',label='Project replaced',sourceInfo=null,success=''}={}){
+  let previousRecoveryBytes;
+  try{
+    previousRecoveryBytes=readRecoveryBytes();
+  }catch(error){
+    toast('Could not read the existing recovery slot, so your current project was left unchanged. Export JSON or a portable archive before replacing it. '+(error?.message||''));
+    return false;
+  }
   let valid;
   try{
     valid=snapshotBeforeReplacement(project,next,{reason,sourceAttached:Boolean(originalSource)});
@@ -57,8 +64,12 @@ function replaceProject(next,{reason='replacement',label='Project replaced',sour
   placing=false;
   if(!save(KEY,project)){
     project=previous.project;originalSource=previous.originalSource;selected=previous.selected;mode=previous.mode;placing=previous.placing;
+    let rollbackOk=true;
+    try{restoreRecoveryBytes(previousRecoveryBytes);}catch(error){rollbackOk=false;}
     render();refreshRecoveryAction();
-    toast('The replacement could not be saved in this browser. Your existing draft is unchanged. Export it as JSON or a portable archive before trying again.');
+    toast(rollbackOk
+      ? 'The replacement could not be saved in this browser. Your existing draft is unchanged and the previous recovery slot was restored. Export it as JSON or a portable archive before trying again.'
+      : 'The replacement could not be saved, and the previous recovery slot could not be restored. Your existing draft is still in this tab; export it now before reloading or replacing it.');
     return false;
   }
   rememberState(label,previous);
@@ -325,15 +336,21 @@ $('#recoverBtn').addEventListener('click',()=>{
   let currentValid;
   try{currentValid=validateProject(project);}catch(error){toast('Your current project is not valid, so recovery was not attempted. Export it before continuing.');return;}
   const previous={project:structuredClone(currentValid),originalSource,selected,mode,placing};
+  let previousRecoveryBytes;
+  try{previousRecoveryBytes=readRecoveryBytes();}
+  catch(error){toast('Could not read the existing recovery slot. Your current project is unchanged. Export it before trying again. '+(error?.message||''));return;}
   let restored;
   try{restored=restoreRecoverySnapshot(currentValid,snapshot,{currentSourceAttached:Boolean(originalSource)});}
   catch(error){toast('Could not update the recovery slot. Your current project is unchanged. Export it before trying again. '+(error?.message||''));return;}
   project=restored;originalSource=null;selected=project.panels[0].id;mode='edit';placing=false;
   if(!save(KEY,project)){
     project=previous.project;originalSource=previous.originalSource;selected=previous.selected;mode=previous.mode;placing=previous.placing;
-    try{writeRecovery(snapshot.project,{reason:snapshot.reason,sourceAttached:snapshot.sourceAttached,savedAt:snapshot.savedAt});}catch{}
+    let rollbackOk=true;
+    try{restoreRecoveryBytes(previousRecoveryBytes);}catch(error){rollbackOk=false;}
     render();refreshRecoveryAction();
-    toast('The recovered project could not be saved in this browser. Your existing draft is unchanged. Export it before trying again.');
+    toast(rollbackOk
+      ? 'The recovered project could not be saved in this browser. Your existing draft is unchanged and the previous recovery slot was restored. Export it before trying again.'
+      : 'The recovered project could not be saved, and the previous recovery slot could not be restored. Your existing draft is still in this tab; export it now before reloading.');
     return;
   }
   rememberState('Previous project recovered',previous);

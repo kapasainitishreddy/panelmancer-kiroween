@@ -12,6 +12,17 @@ const SCHEMA = 'panelmancer-recovery-v1';
 
 const storageOrLocal = storage => storage || globalThis.localStorage;
 
+export function readRecoveryBytes(storage = storageOrLocal()) {
+  // Exact bytes, not a parsed/reserialized project. A missing slot is null.
+  return storage.getItem(RECOVERY_KEY);
+}
+
+export function restoreRecoveryBytes(bytes, storage = storageOrLocal()) {
+  // Restore the exact prior slot, including a previously missing slot.
+  if (bytes === null) storage.removeItem(RECOVERY_KEY);
+  else storage.setItem(RECOVERY_KEY, bytes);
+}
+
 export function readRecovery(storage = storageOrLocal()) {
   try {
     const raw = storage.getItem(RECOVERY_KEY);

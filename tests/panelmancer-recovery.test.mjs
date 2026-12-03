@@ -4,6 +4,8 @@ import { KEY, demo, validateProject } from '../panelmancer/model.js';
 import {
   RECOVERY_KEY,
   readRecovery,
+  readRecoveryBytes,
+  restoreRecoveryBytes,
   writeRecovery,
   snapshotBeforeReplacement,
   restoreRecoverySnapshot
@@ -103,4 +105,58 @@ test('invalid recovery snapshots are ignored and validated before any write', ()
   const draft = draftProject();
   assert.throws(() => restoreRecoverySnapshot(draft, { project: { title: 'Broken', panels: [] } }, { storage }), /1–500|panels/);
   assert.equal(storage.getItem(RECOVERY_KEY), before);
+});
+test('a failed live save rolls back to the exact earlier recovery bytes, not the new draft', () => {
+  const draftA = draftProject();
+  const storage = memoryStorage({ [KEY]: JSON.stringify(draftA) });
+
+  // A is live, Restore demo snapshots A, then the demo becomes active.
+  const demoProject = snapshotBeforeReplacement(draftA, validateProject(demo), { reason: 'Restore demo', storage });
+  storage.setItem(KEY, JSON.stringify(demoProject));
+  const recoveryABytes = readRecoveryBytes(storage);
+  assert.ok(recoveryABytes);
+
+  // The user edits the active project into draft B.
+  const draftB = validateProject({ ...demo, title: 'Draft B' });
+  storage.setItem(KEY, JSON.stringify(draftB));
+
+  // Replacement captures exact recovery bytes, writes B into the slot, then
+  // the live save fails. The app restores the captured bytes.
+  const captured = readRecoveryBytes(storage);
+  snapshotBeforeReplacement(draftB, validateProject(demo), { reason: 'Restore demo', storage });
+  assert.notEqual(readRecoveryBytes(storage), recoveryABytes, 'B replaced A in the slot');
+  restoreRecoveryBytes(captured, storage);
+
+  assert.equal(readRecoveryBytes(storage), recoveryABytes, 'exact A bytes are restored');
+  assert.equal(readRecovery(storage).project.title, 'My Draft');
+  assert.equal(JSON.parse(storage.getItem(KEY)).title, 'Draft B', 'active draft B remains live');
+});
+
+test('rollback also restores a previously missing recovery slot', () => {
+  const draftB = draftProject();
+  const storage = memoryStorage({ [KEY]: JSON.stringify(draftB) });
+  const captured = readRecoveryBytes(storage);
+  assert.equal(captured, null);
+  writeRecovery(draftB, { reason: 'replacement', storage });
+  assert.ok(readRecoveryBytes(storage));
+  restoreRecoveryBytes(captured, storage);
+  assert.equal(readRecoveryBytes(storage), null);
+  assert.equal(readRecovery(storage), null);
+});
+
+test('rollback write failures are detectable instead of silently losing the earlier draft', () => {
+  const draftA = draftProject();
+  const storage = memoryStorage({ [KEY]: JSON.stringify(draftA) });
+  const demoProject = snapshotBeforeReplacement(draftA, validateProject(demo), { reason: 'Restore demo', storage });
+  storage.setItem(KEY, JSON.stringify(demoProject));
+  const recoveryABytes = readRecoveryBytes(storage);
+  const draftB = validateProject({ ...demo, title: 'Draft B' });
+  snapshotBeforeReplacement(draftB, validateProject(demo), { reason: 'Restore demo', storage });
+  const failing = {
+    getItem: storage.getItem,
+    removeItem: storage.removeItem,
+    setItem: () => { throw new Error('QuotaExceededError'); }
+  };
+  assert.throws(() => restoreRecoveryBytes(recoveryABytes, failing), /QuotaExceededError/);
+  assert.equal(readRecovery(storage).project.title, 'Draft B', 'the failed rollback is visible to the caller');
 });

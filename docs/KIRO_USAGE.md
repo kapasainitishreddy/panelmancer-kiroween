@@ -1,12 +1,22 @@
 # How Panelmancer used Kiro
 
+## Recovery rollback follow-up · December 2, 2026
+
+Amazon Ergo only, from `d8a266b3445d061fc628d4578beb53eefcae0ae3`. Independent mobile Chromium passed the ordinary recovery loop, then exposed a fault-path loss: with A in the recovery slot and B active, a quota error only on the live key let replacement overwrite the slot with B before failing. The UI kept B, but A was gone.
+
+**Fix.** `recovery.js` now exposes `readRecoveryBytes` and `restoreRecoveryBytes`, which preserve the exact prior slot string (or its absence). `replaceProject` captures those bytes before writing the new snapshot and, if the live save fails, restores them before reporting the failure. A previously missing slot is restored by removing the key. The recovery swap uses the same exact-byte rollback. If rollback itself fails, the toast says so and tells the user to export the in-tab draft immediately; no recovery success is shown. Cache key is `panelmancer-20261202-recovery-rollback-v1` with the pinned test updated.
+
+**Tests.** Three focused regressions: the exact A/B/failed-live-save sequence restores A's bytes while B stays live, a missing slot is restored to missing, and a throwing rollback write is detectable. Full `npm test` 166/166, `npm run build` passes, `git diff --check` passes. This was a logic fix verified by the Node fault-injection tests; the independent Chromium run was reported by the user, not repeated here.
+
+Commit: this single local commit; final report gives exact HEAD and bundle hashes. Honest estimate: roughly **1–3 Kiro bonus credits**, not actual metered burn.
+
 ## Durable project recovery · December 2, 2026
 
 Amazon Ergo only, on `fix/project-recovery` from exact `9f73de121dcc67e3f163efb4101d66c0026d785e`. Customer-reported data-loss loop: rename a draft, reload, Restore demo, reload again, and the draft is gone because undo is memory-only. No push, deploy or PR.
 
 **Implementation.** `panelmancer/recovery.js` owns one localStorage slot (`kiroween.panelmancer.recovery.v1`) containing a validated editable project, reason, timestamp and a source-attached boolean. `snapshotBeforeReplacement` validates the incoming project first, then the current draft, then writes the slot; any failure aborts replacement before live or recovery state changes. `app.js` routes Restore demo, Twine 1/sample, Twee/Twine 2, legacy card-stack, JSON and portable-archive replacements through one `replaceProject` helper, which also handles live-save failure by reverting memory and keeping the draft. A confirmed **Recover previous project** action performs a swap: the current draft moves into the slot and the snapshot returns. Repeat recovery swaps back. The raw archival source is never written; `originalSource` is cleared on recovery and the confirmation/result say when it must be reattached. Quota or live-save failures keep the existing draft and recommend JSON/portable-archive export instead of showing success. Ordinary autosave and in-memory undo are unchanged.
 
-**UI/cache.** `index.html` adds the hidden-by-default native recovery button beside Restore demo. `service-worker.js` caches `recovery.js` and bumps `CACHE` to `panelmancer-20261202-recovery-v1`; the pinned wiring assertion is updated.
+**UI/cache.** `index.html` adds the hidden-by-default native recovery button beside Restore demo. `service-worker.js` caches `recovery.js` and bumps `CACHE` to `panelmancer-20261202-recovery-rollback-v1`; the pinned wiring assertion is updated.
 
 **Tests.** `tests/panelmancer-recovery.test.mjs` (6 tests) covers draft → demo → reload → recover → swap, raw-source exclusion, invalid incoming project leaving live/recovery untouched, quota failure preserving both states, and invalid snapshot handling. `tests/panelmancer-workflows-wiring.test.mjs` covers the button, helper and cache. Full `npm test` 163/163, `npm run build` passes, `git diff --check` passes. No browser run was needed for this storage-logic change; the existing local Chromium acceptance scripts remain the UI path.
 

@@ -66,7 +66,7 @@ Local browser acceptance for all three workflows is documented in `tests/BROWSER
 1. Rename or edit a project, then choose **Restore demo** or import another source. Panelmancer first writes a validated recovery copy of the current editable project.
 2. If a valid recovery copy exists, **Recover previous project** appears. Confirm to swap: the current draft moves into the recovery slot and the previous project returns. Repeat to switch back.
 3. The slot stores editable project JSON only, never the separately imported raw archival source. If a source was attached, the confirmation and result say it must be reattached for archive exports.
-4. If storage is full or unavailable, replacement/recovery stops, the existing draft stays in place, and the message recommends exporting JSON or a portable archive.
+4. If storage is full or unavailable, replacement/recovery stops, the existing draft stays in place, and the message recommends exporting JSON or a portable archive. If a live save fails after the slot was updated, the exact previous slot bytes are restored; if that rollback also fails, the app says so and asks for an immediate export.
 
 ## Shipped features
 | Area | What works |
