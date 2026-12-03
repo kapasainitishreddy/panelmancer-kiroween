@@ -58,7 +58,7 @@ Existing Twine converters such as [Twiddle](https://klembot.github.io/twiddle/) 
 ### Portable archive
 1. Choose **Export portable archive**. If the original source is attached, confirm that you have permission to include it; otherwise the archive records that it was not included.
 2. The `.tar` package contains the inert original source (when permitted), offline reader, editable project JSON, Twee source, credits, provenance and a SHA-256 integrity report in a BagIt 1.0-style layout.
-3. In a fresh browser session, choose **Import portable archive**. The app verifies paths, BagIt manifests and every payload checksum before replacing any state. A deliberately corrupted archive is rejected with the current project unchanged.
+3. In a fresh browser session, choose **Import portable archive**. After integrity verification, an in-app preview shows the real title, passage and payload counts, and whether the inert original source is included. **Open archive** applies it; **Cancel** or Escape leaves the live project and recovery slot untouched. The app verifies paths, BagIt manifests and every payload checksum before replacing any state. A deliberately corrupted archive is rejected with the current project unchanged.
 
 Local browser acceptance for all three workflows is documented in `tests/BROWSER_ACCEPTANCE.md` and run with `node tests/panelmancer-workflows.browser.cjs` against a local server. It is intended for Codex/local Chromium because the Kiro remote browser cannot reach this sandbox. No cloud browser result is claimed here.
 

@@ -33,7 +33,7 @@ test('offline cache includes the new modules and a bumped cache version', () => 
   assert.match(worker, /"panelmancer\/standalone\.js"/);
   assert.match(worker, /"panelmancer\/rehearsal\.js"/);
   assert.match(worker, /"panelmancer\/recovery\.js"/);
-  assert.match(worker, /panelmancer-20261202-beta-complete-v1/);
+  assert.match(worker, /panelmancer-20261202-archive-preview-v1/);
 });
 
 test('first-run shortcut and summary-to-proof handoff are wired without replacing the project', () => {
@@ -72,6 +72,21 @@ test('recovery slot is wired to validated replacement entry points', () => {
   assert.match(betaBrowser, /Edited Draft/);
 });
 
+test('archive import previews verified metadata before explicit open', () => {
+  const page = read('panelmancer/index.html');
+  const app = read('panelmancer/app.js');
+  assert.match(page, /id="archivePreview"/);
+  assert.match(page, /id="archivePreviewTitle"/);
+  assert.match(page, /id="archivePreviewFacts"/);
+  assert.match(page, /id="archiveOpenBtn"/);
+  assert.match(page, /id="archiveCancelBtn"/);
+  assert.match(page, /id="archivePreviewError"/);
+  assert.match(app, /function showArchivePreview/);
+  assert.match(app, /readPortableArchive\(new Uint8Array\(await file\.arrayBuffer\(\)\)\)/);
+  assert.match(app, /archiveSelection/);
+  assert.match(app, /replaceProject\(pending\.project/);
+  assert.match(app, /archivePreview.*addEventListener\('cancel'/);
+});
 test('local browser acceptance is documented and runnable without cloud Kiro', () => {
   const script = read('tests/panelmancer-workflows.browser.cjs');
   const doc = read('tests/BROWSER_ACCEPTANCE.md');

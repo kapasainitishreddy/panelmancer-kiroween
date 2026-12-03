@@ -194,7 +194,40 @@ async function run() {
   fresh.setDefaultTimeout(TIMEOUT);
   fresh.on('dialog', async dialog => { await dialog.accept(); });
   await openApp(fresh);
+  const storageBeforePreview = await fresh.evaluate(() => ({
+    live: localStorage.getItem('kiroween.panelmancer.v2'),
+    recovery: localStorage.getItem('kiroween.panelmancer.recovery.v1')
+  }));
+
+  // Preview, then Cancel: no live or recovery change.
   await fresh.setInputFiles('#archiveFile', archivePath);
+  await fresh.waitForSelector('#archivePreview[open]');
+  const archivePreviewText = await fresh.locator('#archivePreview').textContent();
+  assert(/QA Archive Story/.test(archivePreviewText), 'preview shows the real archived title');
+  assert(/Passages:\s*\d+/.test(archivePreviewText), 'preview shows the real passage count');
+  assert(/Payload files:\s*\d+/.test(archivePreviewText), 'preview shows the payload count');
+  assert(/Inert original source:\s*included/.test(archivePreviewText), 'preview says the inert original is included');
+  await fresh.click('#archiveCancelBtn');
+  await fresh.waitForFunction(() => !document.getElementById('archivePreview').open);
+  assert(JSON.stringify(await fresh.evaluate(() => ({
+    live: localStorage.getItem('kiroween.panelmancer.v2'),
+    recovery: localStorage.getItem('kiroween.panelmancer.recovery.v1')
+  }))) === JSON.stringify(storageBeforePreview), 'Cancel leaves live and recovery untouched');
+
+  // Preview, then Escape: same guarantee.
+  await fresh.setInputFiles('#archiveFile', archivePath);
+  await fresh.waitForSelector('#archivePreview[open]');
+  await fresh.keyboard.press('Escape');
+  await fresh.waitForFunction(() => !document.getElementById('archivePreview').open);
+  assert(JSON.stringify(await fresh.evaluate(() => ({
+    live: localStorage.getItem('kiroween.panelmancer.v2'),
+    recovery: localStorage.getItem('kiroween.panelmancer.recovery.v1')
+  }))) === JSON.stringify(storageBeforePreview), 'Escape leaves live and recovery untouched');
+
+  // Preview, then explicit Open archive.
+  await fresh.setInputFiles('#archiveFile', archivePath);
+  await fresh.waitForSelector('#archivePreview[open]');
+  await fresh.click('#archiveOpenBtn');
   const reopenedToast = await toast(fresh, 'Portable archive reopened');
   assert(/inert original source reattached/.test(reopenedToast), 'fresh session reattaches the inert original source');
   assert(await fresh.locator('#storyTitle').inputValue() === 'QA Archive Story', 'fresh session restores the archived title');
@@ -212,9 +245,10 @@ async function run() {
   await fresh.setInputFiles('#archiveFile', corruptedPath);
   const failureToast = await toast(fresh, 'Archive import failed');
   assert(/unchanged/i.test(failureToast), 'failure message promises atomic state');
+  assert(await fresh.locator('#archivePreview').getAttribute('open') === null, 'invalid archive does not open a preview');
   assert(await fresh.locator('#storyTitle').inputValue() === 'QA Archive Story', 'corrupt archive leaves title untouched');
   assert(await fresh.locator('#panelCount').textContent() === freshCount, 'corrupt archive leaves panels untouched');
-  console.log('PASS 3/3 Portable archive (fresh reopen + atomic corruption rejection)');
+  console.log('PASS 3/3 Portable archive (preview/cancel/escape/confirm + atomic corruption rejection)');
 
   await freshContext.close();
   await context.close();

@@ -1,5 +1,15 @@
 # How Panelmancer used Kiro
 
+## Archive preview · December 2, 2026
+
+Amazon Ergo only, from exact `a8bb4e0d3e56f2dae3e6b4ac8ed3b0a29d50e9d4`. Portable archive import now verifies first, then asks before replacing the open comic.
+
+**Behavior.** `index.html` adds an accessible `archivePreview` dialog using the existing restoration-dialog styles, a facts list and an inline error region. `app.js` reads and verifies the archive into an in-memory pending record, then shows the real title, passage count, payload count, archive size, integrity status and whether the inert original source is included. All values are rendered with `textContent`; archived HTML/source is never executed. **Open archive** calls the existing `replaceProject`, so recovery swap and exact-byte rollback are reused. Cancel, Escape, invalid files and overlapping selections leave live and recovery untouched; pending source bytes are discarded on dismissal. If persistence fails, the dialog stays open with an inline warning and no success message.
+
+**Tests.** `tests/panelmancer-workflows.browser.cjs` now exports a real TAR, verifies preview metadata, checks Cancel and Escape leave localStorage byte-identical, then confirms Open archive restores the project and source. Corrupt archives still fail atomically. Wiring tests cover the dialog, controls and cache. Cache key is `panelmancer-20261202-archive-preview-v1`. Full `npm test` 168/168, `npm run build` passes, `git diff --check` passes. The browser script is syntax-checked and ready for local Chromium; it was not executed in this sandbox.
+
+Commit: this single local commit; final report gives exact HEAD and bundle hashes. Honest estimate: roughly **2–4 Kiro bonus credits**, not actual metered burn.
+
 ## Beta reset no-op · December 2, 2026
 
 Amazon Ergo only, from exact `36489236afd696911fd5f3aea198b275cdd1c688`. Real Chromium exposed a one-slot edge case: edit the title, Restore demo, then Restore demo again, and the second no-op replaced the only recovery snapshot with the demo. Reload + Recover returned THE LAST BROADCAST instead of the edited draft.

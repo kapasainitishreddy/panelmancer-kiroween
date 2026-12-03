@@ -381,14 +381,75 @@ $('#exportBagBtn').addEventListener('click',async()=>{
   });
  }catch(error){toast('Portable archive failed: '+error.message);}
 });
+let pendingArchive=null;
+let archiveSelection=0;
+function showArchivePreview(result){
+  pendingArchive=result;
+  const dialog=$('#archivePreview');
+  const summary=$('#archivePreviewSummary');
+  const facts=$('#archivePreviewFacts');
+  const error=$('#archivePreviewError');
+  if(error){error.hidden=true;error.textContent='';}
+  if(summary)summary.textContent=result.project.title;
+  if(facts){
+    facts.replaceChildren();
+    const items=[
+      'Passages: '+result.project.panels.length,
+      'Payload files: '+result.payloadFiles,
+      'Archive size: '+result.archiveBytes.toLocaleString()+' bytes',
+      'Inert original source: '+(result.originalSource?'included':'not included'),
+      'Integrity: verified'
+    ];
+    for(const text of items){const li=document.createElement('li');li.textContent=text;facts.append(li);}
+  }
+  if(dialog&&!dialog.open)dialog.showModal();
+  $('#archiveOpenBtn')?.focus();
+}
 $('#archiveFile').addEventListener('change',async e=>{
  const file=e.target.files[0];if(!file)return;
+ const token=++archiveSelection;
+ pendingArchive=null;
+ const openPreview=$('#archivePreview');
+ if(openPreview?.open)openPreview.close();
  try{
   if(file.size>MAX_ARCHIVE_BYTES)throw new Error('Archive exceeds the 50 MB import limit. Nothing was imported.');
   const result=await readPortableArchive(new Uint8Array(await file.arrayBuffer()));
-  replaceProject(result.project,{reason:'portable archive import',label:'Portable archive imported',sourceInfo:result.originalSource,success:`Portable archive reopened: ${result.project.panels.length} passages${result.originalSource?', inert original source reattached':''}. Integrity verified.`});
- }catch(error){toast('Archive import failed: '+error.message+' Your current project is unchanged.');}
+  if(token!==archiveSelection)return;
+  showArchivePreview(result);
+ }catch(error){
+  if(token!==archiveSelection)return;
+  pendingArchive=null;
+  const dialog=$('#archivePreview');
+  if(dialog?.open)dialog.close();
+  toast('Archive import failed: '+error.message+' Your current project is unchanged.');
+ }
  finally{e.target.value='';}
+});
+$('#archiveOpenBtn').addEventListener('click',()=>{
+  if(!pendingArchive)return;
+  const pending=pendingArchive;
+  const error=$('#archivePreviewError');
+  try{
+    const opened=replaceProject(pending.project,{reason:'portable archive import',label:'Portable archive imported',sourceInfo:pending.originalSource,success:`Portable archive reopened: ${pending.project.panels.length} passages${pending.originalSource?', inert original source reattached':''}. Integrity verified.`});
+    if(opened){
+      pendingArchive=null;
+      $('#archivePreview').close();
+    }else if(error){
+      error.textContent='The archive could not be opened. Your current project is unchanged. Free browser storage or export your current project, then try again.';
+      error.hidden=false;
+    }
+  }catch(err){
+    if(error){error.textContent='The archive could not be opened: '+err.message+' Your current project is unchanged.';error.hidden=false;}
+  }
+});
+$('#archiveCancelBtn').addEventListener('click',()=>{
+  pendingArchive=null;
+  $('#archivePreview').close();
+});
+$('#archivePreview').addEventListener('cancel',()=>{pendingArchive=null;});
+$('#archivePreview').addEventListener('close',()=>{
+  pendingArchive=null;
+  document.querySelector('label[for="archiveFile"]')?.focus();
 });
 
 
