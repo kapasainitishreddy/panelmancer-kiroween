@@ -1,5 +1,16 @@
 # How Panelmancer used Kiro
 
+## First-run restore shortcut · December 2, 2026
+
+Amazon Ergo only, on `fix/first-run-restore-shortcut` from exact `0bea0d80f44418b403c85ac0f398ab2d85a16ec7`. Tightly scoped first-run usability fix; no push, deploy or PR.
+
+- **First-screen shortcut.** `panelmancer/index.html` adds a native `Restore a real 2013 story` anchor in the hero using existing `.btn secondary` styles. It only navigates to and focuses the existing `#twineHistorical` button; it never calls the importer. `app.js` moves focus after the native anchor scroll without changing the open project.
+- **No premature proof.** The toolbar Restoration proof button is now hidden unless the project has a source graph, and `render()` keeps that state in sync. Default projects no longer offer a proof with nothing to prove; imported/saved projects with a source snapshot keep it.
+- **Summary handoff.** The restoration summary has an `Open Restoration proof` button that closes the summary, opens the existing proof dialog (with Route Rehearsal at the top), and focuses the proof close button. `Continue editing`, review, import, export and saved-project behavior are unchanged.
+- **Regression coverage.** `tests/panelmancer-first-run.browser.cjs` runs at 390x844: shortcut visible in the first screen, proof hidden initially, keyboard activation leaves the in-memory title untouched, explicit sample import restores 17/20, and the summary handoff opens a focused proof with 17 passages and Route Rehearsal. Wiring assertions cover the new controls. Full `npm test` 157/157, `npm run build` passes, `git diff --check` passes. The browser script is syntax-checked but not executed here (no local Playwright/Chromium); it is ready for the local Chromium run.
+
+Commit: this single local commit on `fix/first-run-restore-shortcut`; final report gives the exact HEAD and incremental bundle hashes. Honest estimate: roughly **1–3 Kiro bonus credits**, not actual metered burn.
+
 ## Route Rehearsal · December 2, 2026
 
 Amazon Ergo only, on a new local `feat/route-rehearsal` branch from deployed `70d2347a5f81b25d7acda720e624ec5e34267899`. No push, publication, user contact or PR.

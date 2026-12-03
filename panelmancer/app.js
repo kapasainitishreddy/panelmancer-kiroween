@@ -152,6 +152,8 @@ function render() {
   $('#modeBtn').textContent=mode==='edit'?'Read mode':'Edit mode';
   $('#placeBtn').disabled=mode==='read';
   $('#placeBtn').textContent=placing?'Cancel placing':'◎ Place hotspot';
+  const hasSourceGraph=Array.isArray(project.compatibility?.sourceGraph?.passages)&&project.compatibility.sourceGraph.passages.length>0;
+  const proofButton=$('#proofBtn');if(proofButton)proofButton.hidden=!hasSourceGraph;
   updateSelected();
   renderLinkEditor();
   renderBehaviorEditor();
@@ -523,6 +525,7 @@ function showRestorationProof(){
   if(!dialog||!body)return;
   body.innerHTML='<p class="muted">Building source, restored and re-imported proof…</p>';
   if(!dialog.open)dialog.showModal();
+  $('#proofCloseBtn')?.focus();
   setTimeout(()=>{
     let proof,error=null,reimported=null;
     try{reimported=reimportProject(project);proof=buildRestorationProof(project,reimported);}
@@ -534,6 +537,13 @@ function showRestorationProof(){
   },0);
 }
 $('#proofBtn').addEventListener('click',showRestorationProof);
+$('#firstRunRestore')?.addEventListener('click',()=>{
+  const target=$('#twineHistorical');
+  if(!target)return;
+  // Native anchor navigation only: the explicit sample button remains the
+  // deliberate import action, so the open project is never replaced here.
+  setTimeout(()=>target.focus({preventScroll:true}),0);
+});
 $('#proofCloseBtn').addEventListener('click',()=>$('#proofDialog').close());
 $('#proofDialog').addEventListener('click',event=>{if(event.target===$('#proofDialog'))$('#proofDialog').close();});
 
@@ -577,6 +587,12 @@ function showRestorationSummary() {
   }
   if (closeBtn) {
     closeBtn.onclick = () => dialog.close();
+  }
+  const proofBtn = dialog.querySelector('#restorationProofBtn');
+  if (proofBtn) {
+    const hasSource = Array.isArray(project.compatibility?.sourceGraph?.passages) && project.compatibility.sourceGraph.passages.length > 0;
+    proofBtn.hidden = !hasSource;
+    proofBtn.onclick = () => { dialog.close(); showRestorationProof(); };
   }
 
   // Set modal accessible name before showing

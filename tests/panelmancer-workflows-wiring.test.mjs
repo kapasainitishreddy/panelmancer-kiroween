@@ -35,6 +35,23 @@ test('offline cache includes the new modules and a bumped cache version', () => 
   assert.match(worker, /panelmancer-20261202-route-rehearsal/);
 });
 
+test('first-run shortcut and summary-to-proof handoff are wired without replacing the project', () => {
+  const page = read('panelmancer/index.html');
+  const app = read('panelmancer/app.js');
+  assert.match(page, /id="firstRunRestore"/);
+  assert.match(page, /href="#twineHistorical"/);
+  assert.match(page, /id="restorationProofBtn"/);
+  assert.match(page, /id="proofBtn"[^>]*hidden/);
+  assert.match(app, /firstRunRestore/);
+  assert.match(app, /restorationProofBtn/);
+  assert.match(app, /proofButton\.hidden=!hasSourceGraph/);
+  const browser = read('tests/panelmancer-first-run.browser.cjs');
+  assert.match(browser, /width: 390, height: 844/);
+  assert.match(browser, /firstRunRestore/);
+  assert.match(browser, /restorationProofBtn/);
+  assert.match(browser, /proofCloseBtn/);
+});
+
 test('local browser acceptance is documented and runnable without cloud Kiro', () => {
   const script = read('tests/panelmancer-workflows.browser.cjs');
   const doc = read('tests/BROWSER_ACCEPTANCE.md');
