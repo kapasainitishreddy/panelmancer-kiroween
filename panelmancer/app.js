@@ -1,6 +1,6 @@
 import {undoable,busy,reducedMotion} from '../shared/product-ui/interactions.js';
 import { $, $$, escapeHtml, load, save, download, toast } from '../shared/common.js';
-import { KEY, demo, validateProject, parseLegacyScript, auditProject, storyGraph, MAX_PANELS, addLink, updateLink, removeLink, repairLink, restoreLink, repairedLinks, addBehaviorRule, updateBehaviorRule, removeBehaviorRule } from './model.js';
+import { KEY, demo, validateProject, parseLegacyScript, auditProject, storyGraph, MAX_PANELS, addLink, updateLink, removeLink, repairLink, restoreLink, repairedLinks, addBehaviorRule, updateBehaviorRule, removeBehaviorRule, isCanonicalDemo } from './model.js';
 import {bestiary} from '../shared/bestiary.js';
 import {exportStandalone,buildStandaloneHtml} from './standalone.js';
 import {importTwine1,inspectTwine1,importTwee3,importTwine2HTML} from './legacy.js';
@@ -327,7 +327,10 @@ $('#exportTweeBtn').addEventListener('click',()=>{
  }catch(error){toast('Twee 3 export failed: '+error.message);}
 });
 $('#importFile').addEventListener('change',async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>14*1024*1024)throw new Error('Comic files must be smaller than 14 MB.');const candidate=validateProject(JSON.parse(await file.text()));replaceProject(candidate,{reason:'JSON import',label:'Comic imported',sourceInfo:null,success:'Comic imported. Original source must be reattached for a complete portable archive.'});}catch(err){toast('Import failed: '+err.message);}e.target.value='';});
-$('#resetBtn').addEventListener('click',()=>{replaceProject(validateProject(demo),{reason:'Restore demo',label:'Demo restored',sourceInfo:null,success:'Demo restored.'});});
+$('#resetBtn').addEventListener('click',()=>{
+  if(!originalSource&&isCanonicalDemo(project)){toast('Already showing the demo. No replacement was made.');return;}
+  replaceProject(validateProject(demo),{reason:'Restore demo',label:'Demo restored',sourceInfo:null,success:'Demo restored.'});
+});
 $('#recoverBtn').addEventListener('click',()=>{
   const snapshot=readRecovery();
   if(!snapshot){refreshRecoveryAction();toast('No valid recovery snapshot is available.');return;}

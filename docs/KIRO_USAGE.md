@@ -1,5 +1,15 @@
 # How Panelmancer used Kiro
 
+## Beta reset no-op · December 2, 2026
+
+Amazon Ergo only, from exact `36489236afd696911fd5f3aea198b275cdd1c688`. Real Chromium exposed a one-slot edge case: edit the title, Restore demo, then Restore demo again, and the second no-op replaced the only recovery snapshot with the demo. Reload + Recover returned THE LAST BROADCAST instead of the edited draft.
+
+**Fix.** `model.js` adds `isCanonicalDemo`, a validated canonical comparison. The Restore demo handler now checks it with `!originalSource`; when the live project is already the unmodified demo and no raw source is attached, it shows "Already showing the demo. No replacement was made." and returns before any recovery write, live save, undo entry or replacement toast. A genuine edit (including an attached source) still goes through the existing validated replacement and recovery path. Other imports, quota rollback and one-slot swap behavior are unchanged.
+
+**Regression.** `tests/panelmancer-beta-reset.browser.cjs` runs at 390x844: edit title, Restore demo twice, assert live and recovery localStorage bytes are unchanged after the second reset and no undo entry appears, reload and recover the edited draft, then make a genuine edit and confirm it is replaceable/recoverable. `tests/panelmancer-recovery.test.mjs` covers canonical-demo detection. Cache key is `panelmancer-20261202-beta-complete-v1`; the pinned test is updated.
+
+Verification: `npm test` 167/167, `npm run build` passes, `git diff --check` passes. The browser script is syntax-checked and ready for local Chromium; it was not executed in this sandbox. Commit: this single local commit; final report gives exact HEAD and bundle hashes. Honest estimate: roughly **1–3 Kiro bonus credits**, not actual metered burn.
+
 ## Recovery rollback follow-up · December 2, 2026
 
 Amazon Ergo only, from `d8a266b3445d061fc628d4578beb53eefcae0ae3`. Independent mobile Chromium passed the ordinary recovery loop, then exposed a fault-path loss: with A in the recovery slot and B active, a quota error only on the live key let replacement overwrite the slot with B before failing. The UI kept B, but A was gone.
@@ -16,7 +26,7 @@ Amazon Ergo only, on `fix/project-recovery` from exact `9f73de121dcc67e3f163efb4
 
 **Implementation.** `panelmancer/recovery.js` owns one localStorage slot (`kiroween.panelmancer.recovery.v1`) containing a validated editable project, reason, timestamp and a source-attached boolean. `snapshotBeforeReplacement` validates the incoming project first, then the current draft, then writes the slot; any failure aborts replacement before live or recovery state changes. `app.js` routes Restore demo, Twine 1/sample, Twee/Twine 2, legacy card-stack, JSON and portable-archive replacements through one `replaceProject` helper, which also handles live-save failure by reverting memory and keeping the draft. A confirmed **Recover previous project** action performs a swap: the current draft moves into the slot and the snapshot returns. Repeat recovery swaps back. The raw archival source is never written; `originalSource` is cleared on recovery and the confirmation/result say when it must be reattached. Quota or live-save failures keep the existing draft and recommend JSON/portable-archive export instead of showing success. Ordinary autosave and in-memory undo are unchanged.
 
-**UI/cache.** `index.html` adds the hidden-by-default native recovery button beside Restore demo. `service-worker.js` caches `recovery.js` and bumps `CACHE` to `panelmancer-20261202-recovery-rollback-v1`; the pinned wiring assertion is updated.
+**UI/cache.** `index.html` adds the hidden-by-default native recovery button beside Restore demo. `service-worker.js` caches `recovery.js` and bumps `CACHE` to `panelmancer-20261202-beta-complete-v1`; the pinned wiring assertion is updated.
 
 **Tests.** `tests/panelmancer-recovery.test.mjs` (6 tests) covers draft → demo → reload → recover → swap, raw-source exclusion, invalid incoming project leaving live/recovery untouched, quota failure preserving both states, and invalid snapshot handling. `tests/panelmancer-workflows-wiring.test.mjs` covers the button, helper and cache. Full `npm test` 163/163, `npm run build` passes, `git diff --check` passes. No browser run was needed for this storage-logic change; the existing local Chromium acceptance scripts remain the UI path.
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { KEY, demo, validateProject } from '../panelmancer/model.js';
+import { KEY, demo, validateProject, isCanonicalDemo } from '../panelmancer/model.js';
 import {
   RECOVERY_KEY,
   readRecovery,
@@ -25,6 +25,12 @@ const draftProject = () => validateProject({
   title: 'My Draft',
   sourceNotes: 'Draft notes',
   panels: [{ id: 'a', title: 'Start', text: 'Draft text.', image: 'data:image/png;base64,AAAA', links: [] }]
+});
+
+test('canonical demo detection is true only for the unmodified demo', () => {
+  assert.equal(isCanonicalDemo(validateProject(demo)), true);
+  assert.equal(isCanonicalDemo(validateProject({ ...demo, title: 'Edited Draft' })), false);
+  assert.equal(isCanonicalDemo({ title: 'Broken', panels: [] }), false);
 });
 
 test('draft -> demo -> reload -> recover swaps the draft back and keeps the demo recoverable', () => {

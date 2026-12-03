@@ -84,3 +84,15 @@ focus to the existing credited sample button without replacing the open
 project. It then imports with the keyboard, follows the restoration summary's
 **Open Restoration proof** button, and verifies focus lands in the proof dialog
 with Route Rehearsal available and the 17-passage/20-link Dead Soul proof.
+## Beta reset no-op acceptance (390x844)
+
+```sh
+PANELMANCER_BASE_URL=http://127.0.0.1:8080 node tests/panelmancer-beta-reset.browser.cjs
+```
+
+This regression edits the title, chooses **Restore demo** twice, and asserts
+the second reset is a true no-op: live and recovery localStorage bytes are
+unchanged and no undo entry appears. After reload, **Recover previous project**
+restores the edited draft. It then makes a genuine edit, replaces again, and
+confirms that edit is recoverable. This guards the one-slot recovery contract
+against a repeated demo reset overwriting the only prior draft.

@@ -33,7 +33,7 @@ test('offline cache includes the new modules and a bumped cache version', () => 
   assert.match(worker, /"panelmancer\/standalone\.js"/);
   assert.match(worker, /"panelmancer\/rehearsal\.js"/);
   assert.match(worker, /"panelmancer\/recovery\.js"/);
-  assert.match(worker, /panelmancer-20261202-recovery-rollback-v1/);
+  assert.match(worker, /panelmancer-20261202-beta-complete-v1/);
 });
 
 test('first-run shortcut and summary-to-proof handoff are wired without replacing the project', () => {
@@ -65,6 +65,11 @@ test('recovery slot is wired to validated replacement entry points', () => {
   assert.match(app, /readRecoveryBytes,restoreRecoveryBytes/);
   assert.match(app, /previousRecoveryBytes/);
   assert.match(app, /previous recovery slot could not be restored/);
+  assert.match(app, /isCanonicalDemo\(project\)/);
+  assert.match(app, /Already showing the demo/);
+  const betaBrowser = read('tests/panelmancer-beta-reset.browser.cjs');
+  assert.match(betaBrowser, /second reset leaves the recovery slot byte-identical/);
+  assert.match(betaBrowser, /Edited Draft/);
 });
 
 test('local browser acceptance is documented and runnable without cloud Kiro', () => {

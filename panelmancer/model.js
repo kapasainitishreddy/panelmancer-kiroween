@@ -510,3 +510,10 @@ export function removeBehaviorRule(project, ruleId) {
   if (!rules.some(rule => rule.id === ruleId)) throw new Error('That behavior rule no longer exists.');
   project.behaviorRules = rules.filter(rule => rule.id !== ruleId);
 }
+export function isCanonicalDemo(project) {
+  try {
+    return JSON.stringify(validateProject(project)) === JSON.stringify(validateProject(demo));
+  } catch {
+    return false;
+  }
+}
