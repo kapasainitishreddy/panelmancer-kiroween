@@ -35,23 +35,38 @@ test('offline cache includes the new modules and a bumped cache version', () => 
   assert.match(worker, /"panelmancer\/recovery\.js"/);
   assert.match(worker, /"panelmancer\/endings\.js"/);
   assert.match(worker, /"panelmancer\/postcard\.js"/);
-  assert.match(worker, /panelmancer-20261203-ariadne-thread-v1/);
+  assert.match(worker, /panelmancer-20261203-first-run-samples-v1/);
 });
 
-test('first-run shortcut and summary-to-proof handoff are wired without replacing the project', () => {
+test('first-run sample choice starts the existing workflows and hands focus to the next real step', () => {
   const page = read('panelmancer/index.html');
   const app = read('panelmancer/app.js');
-  assert.match(page, /id="firstRunRestore"/);
-  assert.match(page, /href="#twineHistorical"/);
+  assert.match(page, /id="firstRunSamples"/);
+  assert.match(page, /aria-labelledby="firstRunHeading"/);
+  assert.match(page, /<button class="btn secondary" type="button" id="firstRunRestore">Restore Dead Soul \(2013\)<\/button>/);
+  assert.match(page, /<button class="btn secondary" type="button" id="firstRunAriadne">Repair Ariadne’s missing passage<\/button>/);
+  assert.match(page, /For educators and preservation users/);
+  assert.match(page, /For Twine authors/);
+  assert.match(page, /Nothing is repaired automatically/);
+  assert.match(page, /id="restorationRouteBtn"/);
   assert.match(page, /id="restorationProofBtn"/);
   assert.match(page, /id="proofBtn"[^>]*hidden/);
-  assert.match(app, /firstRunRestore/);
-  assert.match(app, /restorationProofBtn/);
+  // Existing sample controls remain the single implementation of each workflow.
+  assert.match(page, /id="twineHistorical"/);
+  assert.match(page, /id="twineAriadne"/);
+  assert.match(app, /\$\('#firstRunRestore'\)\?\.addEventListener\('click',\(\)=>\$\('#twineHistorical'\)\?\.click\(\)\)/);
+  assert.match(app, /\$\('#firstRunAriadne'\)\?\.addEventListener\('click',\(\)=>\$\('#twineAriadne'\)\?\.click\(\)\)/);
+  assert.match(app, /function openRouteIssues/);
+  assert.match(app, /routeBtn\.hidden = report\.broken\.length === 0/);
+  assert.match(app, /\[routeBtn, proofBtn, reviewBtn\]\.find/);
   assert.match(app, /proofButton\.hidden=!hasSourceGraph/);
+  assert.doesNotMatch(app, /firstRunAriadne[^\n]*repairLink/, 'the first-run entry never repairs automatically');
   const browser = read('tests/panelmancer-first-run.browser.cjs');
-  assert.match(browser, /width: 390, height: 844/);
+  assert.match(browser, /const WIDTH = 390, HEIGHT = 844/);
+  assert.match(browser, /first-run flow does not repair automatically/);
   assert.match(browser, /firstRunRestore/);
-  assert.match(browser, /restorationProofBtn/);
+  assert.match(browser, /firstRunAriadne/);
+  assert.match(browser, /restorationRouteBtn/);
   assert.match(browser, /proofCloseBtn/);
 });
 

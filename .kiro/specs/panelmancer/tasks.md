@@ -19,5 +19,6 @@ These are author-prepared handoff tasks, not a record of Kiro execution.
 - [ ] Run live-origin cross-browser and real-device acceptance tests.
 - [ ] Collect real user feedback and improve the primary workflow.
 - [ ] Finish independent category demo, source packaging and submission materials.
+- [x] Add the first-run two-sample choice with keyboard start, 390px fit, focus handoff to proof or missing route, and a browser acceptance.
 
 Keep `main` unchanged until review. No automatic deployment, event submission or paid service activation.

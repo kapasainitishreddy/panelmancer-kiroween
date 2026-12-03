@@ -68,19 +68,22 @@ It verifies:
 
 The rehearsal is a static comparison, not emulation: it never executes
 imported macros/HTML and never repairs a route automatically.
-## First-run shortcut acceptance (390x844)
+## First-run sample choice acceptance (390x844)
 
 ```sh
 PANELMANCER_BASE_URL=http://127.0.0.1:8080 node tests/panelmancer-first-run.browser.cjs
 ```
 
-This focused script confirms the first-screen **Restore a real 2013 story**
-shortcut is visible at 390x844, that Restoration proof is hidden for a default
-project without a legacy source, and that activating the shortcut only moves
-focus to the existing credited sample button without replacing the open
-project. It then imports with the keyboard, follows the restoration summary's
-**Open Restoration proof** button, and verifies focus lands in the proof dialog
-with Route Rehearsal available and the 17-passage/20-link Dead Soul proof.
+Confirms both sample buttons fit the first 390x844 screen with no horizontal
+overflow and that Restoration proof stays hidden for the default project. By
+keyboard it starts *Dead Soul* (existing consent prompt, 17/17 passages and
+20/20 links), checks focus lands on **Open Restoration proof**, then in the
+proof dialog with the curated CC BY 3.0 credit and Route Rehearsal. It then
+starts Ariadne (consent naming the recovery slot, 6/6 passages, 4/4 supported
+links, one separate source gap), checks focus moves through **Find the missing
+passage** to the unresolved route, verifies the live project still points to
+`missing:Margin`, performs the user repair to Index, and compares both endings.
+
 ## Beta reset no-op acceptance (390x844)
 
 ```sh

@@ -1,5 +1,15 @@
 # How Panelmancer used Kiro
 
+## First-run sample choice · December 3, 2026
+
+Model: Claude Opus 5.5 in Kiro Web, in a fresh local worktree from exact `dfff151400032c2b67b8c797a00452d34ea9662c` on `feat/submission-polish`. No network, push, deploy, PR or external service.
+
+**Change.** The first screen now has a two-item **Start with a sample** choice directly under the heading. **Restore Dead Soul (2013)** and **Repair Ariadne’s missing passage** are native buttons that call the existing `#twineHistorical` and `#twineAriadne` controls, so each keeps its existing consent prompt, recovery-slot replacement, importer and credit. Each has one purpose line (educators and preservation users; Twine authors). After import, the restoration summary now focuses the next real step: a new **Find the missing passage** button when the audit reports a broken route (it opens the route map and focuses the unresolved choice), otherwise **Open Restoration proof**. Focus previously landed on the sheet grip. Nothing is repaired automatically; the user still picks the repair target. The earlier focus-only “Restore a real 2013 story” link is replaced. Restoration proof, original source and credit, Route Rehearsal, Ariadne repair, ending comparison and downloads are unchanged. Cache key is `panelmancer-20261203-first-run-samples-v1`.
+
+**Category fit, theme, audience.** Resurrection: the samples lead straight to reviving an old Twine 1 file (*Dead Soul*, 2013, CC BY 3.0) and to repairing a broken route in the same static-link subset. The myth theme is practical: an archivist’s thread that guides the user to the missing passage. Intended users are interactive-fiction authors, educators and small preservation archives. No user research, adoption or outcome is claimed.
+
+**Tests.** `tests/panelmancer-first-run.browser.cjs` was rewritten for this flow at 390x844: both buttons fit the first screen with no horizontal overflow, keyboard start of each sample, consent prompts, 17/20 Dead Soul proof with credit and Rehearsal, Ariadne 6/6 passages, 4/4 supported links and one source gap, recovery slot holds the previous project, focus handoff to the unresolved route, no automatic repair (`missing:Margin` still live), then a user repair to Index and an ending comparison. The wiring test covers markup, delegation, focus order and the cache key. `npm test` 184/184, `npm run build` passes, `git diff --check` passes. All browser scripts are syntax-checked. Playwright and a browser are not installed in this sandbox, so the browser script was not executed here; it is ready for a local Chromium run.
+
 ## Ariadne’s Missing Thread · December 3, 2026
 
 Amazon Ergo only, in a fresh worktree from exact `116f12b032d0629a9d8072b79bd472d805b14214` on `feat/ariadne-thread`. No network, push, deploy, PR or external service.

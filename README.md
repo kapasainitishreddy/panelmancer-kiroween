@@ -19,7 +19,9 @@ Classic interactive-story files can be difficult to use on modern mobile devices
 
 ## Restoration-first workflow
 
-**Judge walkthrough.** Restore *Dead Soul* with **Try a real 2013 story**, then review its 17 of 17 passages and 20 of 20 supported links. Use **Practice a broken route (new sample)** for *The Lighthouse Ledger*, an original story with one deliberately unavailable passage. Open its issue, link the choice to **Harbor**, follow the result in **Read mode**, and open the downloaded HTML. The report and reader record the original destination and the repair.
+**Start here.** The top of `/panelmancer/` offers two samples. **Restore Dead Soul (2013)** is for educators and preservation users: a credited CC BY 3.0 Twine 1 story restored as a static copy with a restoration proof. **Repair Ariadne’s missing passage** is for Twine authors: an original story with one broken route you repair yourself before comparing both endings. Both ask before replacing your project, keep your draft in the recovery slot, and move focus to the next real step. Nothing is repaired automatically.
+
+**Judge walkthrough.** Restore *Dead Soul* with **Restore Dead Soul (2013)** or **Try a real 2013 story**, then review its 17 of 17 passages and 20 of 20 supported links. Use **Practice a broken route (new sample)** for *The Lighthouse Ledger*, an original story with one deliberately unavailable passage. Open its issue, link the choice to **Harbor**, follow the result in **Read mode**, and open the downloaded HTML. The report and reader record the original destination and the repair.
 
 1. Open `/panelmancer/` and try the historical-format example, or import an unobfuscated Twine 1 HTML file you have permission to adapt.
 2. Review the compatibility preflight. Detected macros, scripts, media, styling and dynamic-link markers require consent before a static copy replaces your current project. Cancel leaves it unchanged.

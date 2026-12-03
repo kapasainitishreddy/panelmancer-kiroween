@@ -601,12 +601,7 @@ function renderAudit() {
 
   document.getElementById('storyAudit').innerHTML = `<h3>Preservation report</h3>${preservationHtml}${excludedHtml}${repairsHtml}${project.compatibility ? '<p class="warning">' + 'Imported from '+escapeHtml(project.compatibility.format||'interactive fiction')+'. '+(project.compatibility.status === 'review-required' ? 'Static adaptation with source compatibility limits. Original behavior is not fully restored.' : 'Static-link subset imported. This is not a claim of full runtime compatibility.')+' '+taggedPassages+' passage(s) retain source tags.' + '</p>' : ''}<p>${escapeHtml(project.provenance || 'Original editor project')} · ${report.passageCount} passages · ${report.endings.length} endings</p><p class="${report.broken.length ? 'warning' : ''}">${report.broken.length} broken links · ${report.unreachable.length} unreachable passages</p>${report.omittedLinks && report.omittedLinks.length ? '<p>' + report.omittedLinks.length + ' links lead to passages deliberately omitted from this excerpt.</p>' : ''}${warningsHtml(project.warnings || [])}<details><summary>Inspect story routes</summary><ol>${lines}</ol></details>${report.broken.length ? '<button class="btn secondary" id="showRouteIssues">Show route issues</button>' : ''}<button class="btn ghost" id="downloadPreservation">Download restoration report</button>`;
   document.getElementById('downloadPreservation').addEventListener('click',()=>download('panelmancer-restoration-report.json',{schema:'panelmancer-restoration-report-v1',title:project.title,provenance:project.provenance,sourceNotes:project.sourceNotes||'',compatibility:project.compatibility||null,warnings:project.warnings||[],routes:report,repairs}));
-  document.getElementById('showRouteIssues')?.addEventListener('click',()=>{
-    mapOpen=true;renderStoryMap();
-    const first=$('#storyMapIssues button');
-    (first||$('#storyMap')).scrollIntoView({block:'center',behavior:reducedMotion()?'auto':'smooth'});
-    first?.focus({preventScroll:true});
-  });
+  document.getElementById('showRouteIssues')?.addEventListener('click',()=>{openRouteIssues();});
 }
 function proofBadge(status){
   const span=document.createElement('span');
@@ -813,13 +808,16 @@ function showRestorationProof(){
   },0);
 }
 $('#proofBtn').addEventListener('click',showRestorationProof);
-$('#firstRunRestore')?.addEventListener('click',()=>{
-  const target=$('#twineHistorical');
-  if(!target)return;
-  // Native anchor navigation only: the explicit sample button remains the
-  // deliberate import action, so the open project is never replaced here.
-  setTimeout(()=>target.focus({preventScroll:true}),0);
-});
+// First-run choices start the existing sample workflows. Each existing
+// handler keeps its own consent prompt and recovery-slot replacement.
+$('#firstRunRestore')?.addEventListener('click',()=>$('#twineHistorical')?.click());
+$('#firstRunAriadne')?.addEventListener('click',()=>$('#twineAriadne')?.click());
+function openRouteIssues(){
+  mapOpen=true;renderStoryMap();
+  const first=$('#storyMapIssues button');
+  (first||$('#storyMap')).scrollIntoView({block:'center',behavior:reducedMotion()?'auto':'smooth'});
+  first?.focus({preventScroll:true});
+}
 $('#proofCloseBtn').addEventListener('click',()=>$('#proofDialog').close());
 $('#proofDialog').addEventListener('click',event=>{if(event.target===$('#proofDialog'))$('#proofDialog').close();});
 
@@ -870,6 +868,11 @@ function showRestorationSummary() {
     proofBtn.hidden = !hasSource;
     proofBtn.onclick = () => { dialog.close(); showRestorationProof(); };
   }
+  const routeBtn = dialog.querySelector('#restorationRouteBtn');
+  if (routeBtn) {
+    routeBtn.hidden = report.broken.length === 0;
+    routeBtn.onclick = () => { dialog.close(); openRouteIssues(); };
+  }
 
   // Set modal accessible name before showing
   const accessibleLabel = report.broken.length === 0
@@ -877,8 +880,11 @@ function showRestorationSummary() {
     : `Story restored with ${report.broken.length} broken link${report.broken.length === 1 ? '' : 's'} needing repair`;
   dialog.setAttribute('aria-label', accessibleLabel);
 
-  // Show dialog with focus
+  // Show dialog, then focus the next real step: the missing route when one
+  // exists, otherwise the restoration proof.
   dialog.showModal();
+  const next = [routeBtn, proofBtn, reviewBtn].find(button => button && !button.hidden);
+  next?.focus();
 }
 async function useTwine(html, sourceInfo = null, sample = null) {
   const compatibility = inspectTwine1(html);
