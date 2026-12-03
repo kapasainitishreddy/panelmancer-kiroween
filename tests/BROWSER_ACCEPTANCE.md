@@ -40,7 +40,7 @@ The script exits 0 only after all three workflows pass:
    paths in the editor, exports the offline reader, and toggles/follows both
    branches in the exported `file://` HTML. It also checks that the reader
    contains no `eval(` or `new Function(`.
-3. **Portable archive** — exports a `.tar`, verifies it, then uses the in-app preview: Cancel and Escape leave live/recovery untouched, and explicit **Open archive** reopens it in a fresh browser context. It verifies the restored project and inert original source, then flips a byte in a copy and confirms the import fails while the current project remains unchanged.
+3. **Portable archive** — exports two real `.tar` files, verifies preview metadata, checks Cancel and Escape leave live/recovery untouched, and selects the second archive while the first preview is open to prove the latest selection wins after validation. It then confirms explicit **Open archive** restores the chosen project and inert original source, and flips a byte in a copy to confirm atomic rejection.
 
 No network beyond the local base URL is used. The script does not start a
 server, deploy, publish, or submit anything.

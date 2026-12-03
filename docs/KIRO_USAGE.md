@@ -1,5 +1,15 @@
 # How Panelmancer used Kiro
 
+## Archive selection race follow-up · December 2, 2026
+
+Amazon Ergo only, from `f6189a3cf97ebceb4d24f25d2d1e7150df03bffa`. Real Chromium exposed a stale close-event race: selecting archive B while A's preview was open called `close()`, then reopened for B; the queued close event cleared B's pending archive and Open silently did nothing.
+
+**Fix.** `app.js` no longer closes the preview when a newer file is selected. The modal stays open, shows `Checking archive…`, and disables **Open archive** while validation runs. The latest-selection token still wins. Dismissal (Cancel, Escape, invalid) increments the selection token in the `close` handler, so an in-flight read cannot reopen a dismissed dialog. `showArchivePreview` re-enables Open and hides the validating status only for the current token. `index.html` adds the status region. Cache key is `panelmancer-20261202-archive-preview-race-v1` with the pinned test updated.
+
+**Regression.** `tests/panelmancer-workflows.browser.cjs` exports two distinct real TARs, opens A, selects B while A is visible, waits for B's title plus two animation frames, and confirms Open applies B. Existing Cancel/Escape/invalid/corruption checks remain. Full `npm test` 168/168, `npm run build` passes, `git diff --check` passes. The browser script is syntax-checked and ready for local Chromium; the race was reproduced and the fix is targeted at that exact sequence, not re-run here.
+
+Commit: this single local commit; final report gives exact HEAD and bundle hashes. Honest estimate: roughly **1–2 Kiro bonus credits**, not actual metered burn.
+
 ## Archive preview · December 2, 2026
 
 Amazon Ergo only, from exact `a8bb4e0d3e56f2dae3e6b4ac8ed3b0a29d50e9d4`. Portable archive import now verifies first, then asks before replacing the open comic.

@@ -390,6 +390,10 @@ function showArchivePreview(result){
   const facts=$('#archivePreviewFacts');
   const error=$('#archivePreviewError');
   if(error){error.hidden=true;error.textContent='';}
+  const status=$('#archivePreviewStatus');
+  if(status)status.hidden=true;
+  const openButton=$('#archiveOpenBtn');
+  if(openButton)openButton.disabled=false;
   if(summary)summary.textContent=result.project.title;
   if(facts){
     facts.replaceChildren();
@@ -409,8 +413,15 @@ $('#archiveFile').addEventListener('change',async e=>{
  const file=e.target.files[0];if(!file)return;
  const token=++archiveSelection;
  pendingArchive=null;
- const openPreview=$('#archivePreview');
- if(openPreview?.open)openPreview.close();
+ const dialog=$('#archivePreview');
+ const status=$('#archivePreviewStatus');
+ if(dialog?.open){
+  if(status){status.textContent='Checking archive…';status.hidden=false;}
+  const openButton=$('#archiveOpenBtn');
+  if(openButton)openButton.disabled=true;
+  const error=$('#archivePreviewError');
+  if(error){error.hidden=true;error.textContent='';}
+ }
  try{
   if(file.size>MAX_ARCHIVE_BYTES)throw new Error('Archive exceeds the 50 MB import limit. Nothing was imported.');
   const result=await readPortableArchive(new Uint8Array(await file.arrayBuffer()));
@@ -419,6 +430,8 @@ $('#archiveFile').addEventListener('change',async e=>{
  }catch(error){
   if(token!==archiveSelection)return;
   pendingArchive=null;
+  const status=$('#archivePreviewStatus');
+  if(status)status.hidden=true;
   const dialog=$('#archivePreview');
   if(dialog?.open)dialog.close();
   toast('Archive import failed: '+error.message+' Your current project is unchanged.');
@@ -448,6 +461,7 @@ $('#archiveCancelBtn').addEventListener('click',()=>{
 });
 $('#archivePreview').addEventListener('cancel',()=>{pendingArchive=null;});
 $('#archivePreview').addEventListener('close',()=>{
+  archiveSelection++;
   pendingArchive=null;
   document.querySelector('label[for="archiveFile"]')?.focus();
 });

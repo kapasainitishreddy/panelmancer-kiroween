@@ -238,6 +238,26 @@ async function run() {
   assert(/Source links:\s*5/.test(await fresh.locator('.proof-summary').textContent()), 'archive preserves the source graph snapshot');
   await fresh.click('#proofCloseBtn');
 
+  // Two valid archives selected back-to-back: the latest selection must win.
+  await page.fill('#storyTitle', 'Second Archive Story');
+  const secondDownload = await Promise.all([
+    page.waitForEvent('download'),
+    page.click('#exportBagBtn')
+  ]).then(events => events[0]);
+  const secondArchivePath = tmp('panelmancer-portable-second.tar');
+  await secondDownload.saveAs(secondArchivePath);
+
+  await fresh.setInputFiles('#archiveFile', archivePath);
+  await fresh.waitForSelector('#archivePreview[open]');
+  await fresh.setInputFiles('#archiveFile', secondArchivePath);
+  await fresh.waitForFunction(() => document.getElementById('archivePreviewSummary').textContent === 'Second Archive Story');
+  assert(await fresh.locator('#archiveOpenBtn').isEnabled(), 'latest selection enables Open');
+  await fresh.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await fresh.click('#archiveOpenBtn');
+  await toast(fresh, 'Portable archive reopened');
+  assert(await fresh.locator('#storyTitle').inputValue() === 'Second Archive Story', 'latest archive selection is the one applied');
+
+  const titleBeforeCorrupt = await fresh.locator('#storyTitle').inputValue();
   const corruptedPath = tmp('panelmancer-corrupt.tar');
   const corrupted = fs.readFileSync(archivePath);
   corrupted[Math.floor(corrupted.length / 2)] ^= 1;
@@ -246,7 +266,7 @@ async function run() {
   const failureToast = await toast(fresh, 'Archive import failed');
   assert(/unchanged/i.test(failureToast), 'failure message promises atomic state');
   assert(await fresh.locator('#archivePreview').getAttribute('open') === null, 'invalid archive does not open a preview');
-  assert(await fresh.locator('#storyTitle').inputValue() === 'QA Archive Story', 'corrupt archive leaves title untouched');
+  assert(await fresh.locator('#storyTitle').inputValue() === titleBeforeCorrupt, 'corrupt archive leaves title untouched');
   assert(await fresh.locator('#panelCount').textContent() === freshCount, 'corrupt archive leaves panels untouched');
   console.log('PASS 3/3 Portable archive (preview/cancel/escape/confirm + atomic corruption rejection)');
 
